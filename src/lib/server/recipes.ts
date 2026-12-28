@@ -136,9 +136,12 @@ export async function updateRecipe(
 	return toStoredRecipe(row);
 }
 
-/** LIKE ignores case only from A to Z, so the Slovenian capitals are lowered here. */
+/** LIKE ignores case only from A to Z, so both sides of it get the letters of the region lowered here. */
 function lowered(sql: string): string {
-	return `replace(replace(replace(${sql}, 'Č', 'č'), 'Š', 'š'), 'Ž', 'ž')`;
+	return ['Čč', 'Šš', 'Žž', 'Ćć', 'Đđ'].reduce(
+		(inner, [upper, lower]) => `replace(${inner}, '${upper}', '${lower}')`,
+		sql
+	);
 }
 
 /** Finds recipes by title in any language or by tag, and names them in `language` where it can. */
@@ -146,7 +149,6 @@ export async function listRecipes(query = '', language: Language = 'en'): Promis
 	const pattern = `%${query
 		.trim()
 		.slice(0, 40)
-		.toLowerCase()
 		.replace(/[\\%_]/g, '\\$&')}%`;
 	const translated = (field: string) =>
 		`json_extract(recipe_json, '$.translations.' || ?2 || '.${field}')`;
@@ -155,11 +157,11 @@ export async function listRecipes(query = '', language: Language = 'en'): Promis
 			coalesce(${translated('description')}, json_extract(recipe_json, '$.description')) AS description,
 			json_extract(recipe_json, '$.imageUrl') AS imageUrl
 		FROM recipes
-		WHERE ${lowered('title')} LIKE ?1 ESCAPE '\\' OR EXISTS (
-			SELECT 1 FROM json_each(recipe_json, '$.tags') WHERE ${lowered('value')} LIKE ?1 ESCAPE '\\'
+		WHERE ${lowered('title')} LIKE ${lowered('?1')} ESCAPE '\\' OR EXISTS (
+			SELECT 1 FROM json_each(recipe_json, '$.tags') WHERE ${lowered('value')} LIKE ${lowered('?1')} ESCAPE '\\'
 		) OR EXISTS (
 			SELECT 1 FROM json_each(recipe_json, '$.translations')
-			WHERE ${lowered("json_extract(value, '$.title')")} LIKE ?1 ESCAPE '\\'
+			WHERE ${lowered("json_extract(value, '$.title')")} LIKE ${lowered('?1')} ESCAPE '\\'
 		)
 		ORDER BY updated_at DESC LIMIT 100`
 	)

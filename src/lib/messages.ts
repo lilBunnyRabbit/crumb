@@ -1,0 +1,188 @@
+import { formatAmount, unitName, type Amount } from './amounts.ts';
+import type { Language } from './language.ts';
+import { timeSymbol } from './steps.ts';
+
+const en = {
+	languageName: 'English',
+
+	cookbookTitle: 'Crumb cookbook',
+	searchRecipes: 'Search recipes',
+	searchHint: 'Search by name or tag',
+	noMatches: (query: string) => `No recipes match “${query}”.`,
+	noRecipes: 'No recipes yet. Ask ChatGPT to save one with Cookbook.',
+	recipeNotFound: 'Recipe not found',
+	switchTheme: 'Switch between light and dark',
+
+	allRecipes: 'All recipes',
+	waysToRead: 'Ways to read this recipe',
+	recipe: 'Recipe',
+	chart: 'Chart',
+	cook: 'Cook',
+	print: 'Print or save PDF',
+	makes: 'Makes',
+	takes: 'Takes',
+	equipment: 'You’ll need',
+	notes: 'Notes',
+	photos: 'Photos',
+	openPhoto: 'Open full size',
+	chartOf: (section: string) => `${section} chart`,
+	someAmountsStay: (servings: number) =>
+		`Some steps in this recipe have amounts that can’t change. Those are for ${en.servings(servings)}, in the original units. The ingredient lists are right.`,
+
+	servingsLabel: 'Servings',
+	fewerServings: 'Fewer servings',
+	moreServings: 'More servings',
+	servings: (count: number): string => `${count} ${count === 1 ? 'serving' : 'servings'}`,
+	units: 'Units',
+	originalUnits: 'Original units',
+	metric: 'Metric',
+	imperial: 'Imperial',
+	/** `inStep` is for an amount inside a sentence, where some languages need another form. */
+	amount: (amount: Amount, _inStep?: boolean): string => formatAmount(amount),
+
+	cookHeading: (title: string) => `Cook ${title}`,
+	stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
+	ingredientsFor: (section: string) => `Ingredients for ${section}`,
+	noSteps: 'This recipe has no steps yet.',
+	close: 'Close',
+	back: 'Back',
+	nextStep: 'Next step',
+
+	timers: 'Timers',
+	startATimer: 'Start a timer',
+	startTimer: 'Start timer',
+	timerRunning: 'Timer running',
+	timeIsUp: 'Time’s up',
+	pause: 'Pause',
+	resume: 'Resume',
+	addMinute: '+1 min',
+	stop: 'Stop',
+	cancel: 'Cancel'
+};
+
+export type Messages = typeof en;
+
+const slovenianPlural = new Intl.PluralRules('sl');
+
+/** 1 porcija, 2 porciji, 3 porcije, 5 porcij. */
+function plural(count: number, one: string, two: string, few: string, other: string): string {
+	return { one, two, few, other, zero: other, many: other }[slovenianPlural.select(count)];
+}
+
+interface UnitForms {
+	/** The forms after 1, 2, 3 and 5. */
+	counts: [string, string, string, string];
+	/** After a fraction, such as ½. */
+	part: string;
+	/** After 1 and 3 in a sentence such as "Dodaj 1 žlico". */
+	inStep?: { one?: string; few?: string };
+}
+
+const SLOVENIAN_UNITS: Record<string, UnitForms> = {
+	tsp: {
+		counts: ['žlička', 'žlički', 'žličke', 'žličk'],
+		part: 'žličke',
+		inStep: { one: 'žličko' }
+	},
+	tbsp: { counts: ['žlica', 'žlici', 'žlice', 'žlic'], part: 'žlice', inStep: { one: 'žlico' } },
+	cup: {
+		counts: ['skodelica', 'skodelici', 'skodelice', 'skodelic'],
+		part: 'skodelice',
+		inStep: { one: 'skodelico' }
+	},
+	pinch: {
+		counts: ['ščepec', 'ščepca', 'ščepci', 'ščepcev'],
+		part: 'ščepca',
+		inStep: { few: 'ščepce' }
+	},
+	clove: {
+		counts: ['strok', 'stroka', 'stroki', 'strokov'],
+		part: 'stroka',
+		inStep: { few: 'stroke' }
+	},
+	day: { counts: ['dan', 'dneva', 'dni', 'dni'], part: 'dneva' }
+};
+
+const UNIT_PLURALS: Record<string, string> = { pinches: 'pinch', cloves: 'clove', days: 'day' };
+
+function slovenianAmount(amount: Amount, inStep = false): string {
+	const name = unitName(amount.unit);
+	const key = name.toLowerCase();
+	const forms = SLOVENIAN_UNITS[UNIT_PLURALS[key] ?? key];
+	const text = amount.values.length ? amount.text.replaceAll('.', ',') : amount.text;
+	if (!forms || (text && !amount.values.length)) {
+		return formatAmount({ ...amount, text, unit: timeSymbol(name) ?? name });
+	}
+	const [one, two, few, other] = forms.counts;
+	// The number right before the unit decides: 2–3 žlice. No number at all reads as one.
+	const last = text ? text.split('–').at(-1)! : '1';
+	const unit = /^\d+$/.test(last)
+		? plural(
+				Number(last),
+				(inStep && forms.inStep?.one) || one,
+				two,
+				(inStep && forms.inStep?.few) || few,
+				other
+			)
+		: forms.part;
+	return formatAmount({ ...amount, text, unit });
+}
+
+const sl: Messages = {
+	languageName: 'Slovenščina',
+
+	cookbookTitle: 'Kuharska knjiga Crumb',
+	searchRecipes: 'Išči po receptih',
+	searchHint: 'Išči po imenu ali oznaki',
+	noMatches: (query) => `Ni receptov za »${query}«.`,
+	noRecipes: 'Receptov še ni. Prosi ChatGPT, naj kakšnega shrani z aplikacijo Cookbook.',
+	recipeNotFound: 'Tega recepta ni mogoče najti',
+	switchTheme: 'Preklopi med svetlim in temnim videzom',
+
+	allRecipes: 'Vsi recepti',
+	waysToRead: 'Načini prikaza recepta',
+	recipe: 'Recept',
+	chart: 'Tabela',
+	cook: 'Kuhanje',
+	print: 'Natisni ali shrani PDF',
+	makes: 'Količina:',
+	takes: 'Čas:',
+	equipment: 'Pripomočki:',
+	notes: 'Opombe',
+	photos: 'Fotografije',
+	openPhoto: 'Odpri v polni velikosti',
+	chartOf: (section) => `Tabela: ${section}`,
+	someAmountsStay: (count) =>
+		`Nekaterih količin v korakih ni mogoče preračunati. Navedene so za ${count} ${plural(count, 'porcijo', 'porciji', 'porcije', 'porcij')} in v izvirnih enotah. Količine na seznamih sestavin so pravilne.`,
+
+	servingsLabel: 'Število porcij',
+	fewerServings: 'Manj porcij',
+	moreServings: 'Več porcij',
+	servings: (count) => `${count} ${plural(count, 'porcija', 'porciji', 'porcije', 'porcij')}`,
+	units: 'Merske enote',
+	originalUnits: 'Izvirne enote',
+	metric: 'Metrične',
+	imperial: 'Imperialne',
+	amount: slovenianAmount,
+
+	cookHeading: (title) => `Kuhanje: ${title}`,
+	stepOf: (step, total) => `Korak ${step} od ${total}`,
+	ingredientsFor: (section) => `Sestavine: ${section}`,
+	noSteps: 'Ta recept še nima korakov.',
+	close: 'Zapri',
+	back: 'Nazaj',
+	nextStep: 'Naslednji korak',
+
+	timers: 'Časovniki',
+	startATimer: 'Zaženi časovnik',
+	startTimer: 'Zaženi časovnik',
+	timerRunning: 'Časovnik teče',
+	timeIsUp: 'Čas je potekel',
+	pause: 'Premor',
+	resume: 'Nadaljuj',
+	addMinute: '+1 min',
+	stop: 'Izklopi',
+	cancel: 'Prekliči'
+};
+
+export const messages: Record<Language, Messages> = { en, sl };

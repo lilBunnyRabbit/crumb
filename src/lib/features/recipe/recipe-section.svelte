@@ -12,7 +12,7 @@
 		images: RecipeImages;
 		factor: number;
 		system: UnitSystem;
-		ontimer: (step: string, time: Amount) => void;
+		ontimer: (stepIndex: number, time: Amount) => void;
 	}
 
 	let { section, photos, images, factor, system, ontimer }: Props = $props();
@@ -41,7 +41,7 @@
 						</span>
 						<div class="min-w-0 flex-1">
 							<p class="pt-0.5 text-lg leading-relaxed whitespace-pre-line print:text-base">
-								<StepText {step} {factor} {system} ontimer={(time) => ontimer(step, time)} />
+								<StepText {step} {factor} {system} ontimer={(time) => ontimer(index, time)} />
 							</p>
 							<PhotoRow photos={stepPhotos(step)} {images} class="mt-4 mb-2" />
 						</div>

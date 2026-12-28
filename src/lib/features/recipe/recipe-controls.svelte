@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { UnitSystem } from '#lib/amounts.ts';
+	import { messages } from '#lib/messages.ts';
 	import { MAX_SERVINGS } from './options.ts';
 
 	interface Props {
@@ -8,17 +10,18 @@
 	}
 
 	let { servings = $bindable(), system = $bindable() }: Props = $props();
+	const t = $derived(messages[page.data.lang]);
 
 	const stepButton =
 		'grid size-11 place-items-center rounded-md bg-shade text-ink hover:bg-rule disabled:opacity-40';
 </script>
 
 <div class="flex flex-wrap items-center gap-3 sm:gap-6">
-	<div class="flex items-center gap-1" role="group" aria-label="Servings">
+	<div class="flex items-center gap-1" role="group" aria-label={t.servingsLabel}>
 		<button
 			type="button"
 			class={stepButton}
-			aria-label="Fewer servings"
+			aria-label={t.fewerServings}
 			disabled={servings <= 1}
 			onclick={() => servings--}
 		>
@@ -35,13 +38,12 @@
 			</svg>
 		</button>
 		<output class="min-w-25 text-center tabular-nums">
-			{servings}
-			{servings === 1 ? 'serving' : 'servings'}
+			{t.servings(servings)}
 		</output>
 		<button
 			type="button"
 			class={stepButton}
-			aria-label="More servings"
+			aria-label={t.moreServings}
 			disabled={servings >= MAX_SERVINGS}
 			onclick={() => servings++}
 		>
@@ -60,13 +62,13 @@
 	</div>
 	<div class="relative">
 		<select
-			aria-label="Units"
+			aria-label={t.units}
 			class="h-11 cursor-pointer appearance-none rounded-md bg-shade pr-11 pl-4 hover:bg-rule"
 			bind:value={system}
 		>
-			<option value={UnitSystem.WRITTEN}>Original units</option>
-			<option value={UnitSystem.METRIC}>Metric</option>
-			<option value={UnitSystem.IMPERIAL}>Imperial</option>
+			<option value={UnitSystem.WRITTEN}>{t.originalUnits}</option>
+			<option value={UnitSystem.METRIC}>{t.metric}</option>
+			<option value={UnitSystem.IMPERIAL}>{t.imperial}</option>
 		</select>
 		<svg
 			viewBox="0 0 24 24"

@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { RecipeValidationError } from '#lib/recipe.ts';
+import { RecipeValidationError } from '#lib/validation.ts';
 import { apiError, handleWrite, recipeResource } from '#lib/server/api.ts';
 import { getRecipe, updateRecipe, type StoredRecipe } from '#lib/server/recipes.ts';
 import type { RequestHandler } from './$types';

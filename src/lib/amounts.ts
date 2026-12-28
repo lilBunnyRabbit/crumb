@@ -72,6 +72,11 @@ function knownUnit(unit: string): Unit | undefined {
 	return UNIT_BY_NAME.get(unit.trim().toLowerCase().replace(/\.$/, ''));
 }
 
+/** One name for every spelling of a unit: `teaspoons` is `tsp`. Units it does not know stay as written. */
+export function unitName(unit: string): string {
+	return knownUnit(unit)?.names[0] ?? unit;
+}
+
 interface Target {
 	unit: string;
 	from: number;

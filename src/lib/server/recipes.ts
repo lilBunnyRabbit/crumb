@@ -4,12 +4,13 @@ import {
 	imageReferences,
 	parseRecipe,
 	readStoredRecipe,
-	RecipeValidationError,
 	slugify,
 	uploadedImageId,
 	type Recipe,
 	type RecipeSummary
 } from '#lib/recipe.ts';
+import type { Language } from '#lib/language.ts';
+import { RecipeValidationError } from '#lib/validation.ts';
 import { getImages, imageLinks } from './images.ts';
 
 export interface StoredRecipe {
@@ -135,22 +136,34 @@ export async function updateRecipe(
 	return toStoredRecipe(row);
 }
 
-export async function listRecipes(query = ''): Promise<RecipeSummary[]> {
+/** LIKE ignores case only from A to Z, so the Slovenian capitals are lowered here. */
+function lowered(sql: string): string {
+	return `replace(replace(replace(${sql}, 'Č', 'č'), 'Š', 'š'), 'Ž', 'ž')`;
+}
+
+/** Finds recipes by title in any language or by tag, and names them in `language` where it can. */
+export async function listRecipes(query = '', language: Language = 'en'): Promise<RecipeSummary[]> {
 	const pattern = `%${query
 		.trim()
 		.slice(0, 40)
+		.toLowerCase()
 		.replace(/[\\%_]/g, '\\$&')}%`;
+	const translated = (field: string) =>
+		`json_extract(recipe_json, '$.translations.' || ?2 || '.${field}')`;
 	const { results } = await env.DB.prepare(
-		`SELECT id, slug, title,
-			json_extract(recipe_json, '$.description') AS description,
+		`SELECT id, slug, coalesce(${translated('title')}, title) AS title,
+			coalesce(${translated('description')}, json_extract(recipe_json, '$.description')) AS description,
 			json_extract(recipe_json, '$.imageUrl') AS imageUrl
 		FROM recipes
-		WHERE title LIKE ?1 ESCAPE '\\' OR EXISTS (
-			SELECT 1 FROM json_each(recipe_json, '$.tags') WHERE value LIKE ?1 ESCAPE '\\'
+		WHERE ${lowered('title')} LIKE ?1 ESCAPE '\\' OR EXISTS (
+			SELECT 1 FROM json_each(recipe_json, '$.tags') WHERE ${lowered('value')} LIKE ?1 ESCAPE '\\'
+		) OR EXISTS (
+			SELECT 1 FROM json_each(recipe_json, '$.translations')
+			WHERE ${lowered("json_extract(value, '$.title')")} LIKE ?1 ESCAPE '\\'
 		)
 		ORDER BY updated_at DESC LIMIT 100`
 	)
-		.bind(pattern)
+		.bind(pattern, language)
 		.all<RecipeSummary>();
 	return results.map((recipe) => {
 		const coverId = uploadedImageId(recipe.imageUrl, env.PUBLIC_BASE_URL);

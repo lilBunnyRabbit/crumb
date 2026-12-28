@@ -1,17 +1,17 @@
-import { adjust, formatAmount, formatQuantity, type UnitSystem } from '#lib/amounts.ts';
+import { adjust, formatQuantity, type Amount, type UnitSystem } from '#lib/amounts.ts';
 import type { Ingredient } from '#lib/recipe.ts';
 
 export function ingredientAmount(
 	{ quantity, unit, fixed }: Ingredient,
 	factor: number,
-	system: UnitSystem
+	system: UnitSystem,
+	format: (amount: Amount) => string
 ): string {
-	if (quantity === null) return unit ?? '';
 	const written = {
-		values: [quantity],
-		text: formatQuantity(quantity, unit ?? ''),
+		values: quantity === null ? [] : [quantity],
+		text: quantity === null ? '' : formatQuantity(quantity, unit ?? ''),
 		unit: unit ?? '',
 		fixed
 	};
-	return formatAmount(adjust(written, factor, system));
+	return format(adjust(written, factor, system));
 }

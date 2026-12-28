@@ -1,13 +1,17 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { messages } from '#lib/messages.ts';
 	import { formatLeft, timers } from './cook-timers.svelte.ts';
 
-	const action = 'h-11 rounded-md border border-current px-4 hover:opacity-75';
+	const t = $derived(messages[page.data.lang]);
+	const action =
+		'h-11 rounded-md border border-current px-2.5 whitespace-nowrap hover:opacity-75 sm:px-4';
 </script>
 
 {#if timers.list.length}
 	<ul
 		class="mx-auto max-h-[45dvh] max-w-3xl space-y-2 overflow-y-auto print:hidden"
-		aria-label="Timers"
+		aria-label={t.timers}
 	>
 		{#each timers.list as timer (timer.id)}
 			<li
@@ -18,7 +22,7 @@
 			>
 				<div class="flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3">
 					{#if timers.isDone(timer)}
-						<strong class="text-2xl" role="alert">Time’s up</strong>
+						<strong class="text-2xl" role="alert">{t.timeIsUp}</strong>
 					{:else}
 						<strong
 							class={['min-w-24 text-3xl tabular-nums', timer.pausedLeft !== null && 'opacity-60']}
@@ -31,17 +35,17 @@
 						<span class="block font-bold">{timer.name}</span>
 						<span class="block text-sm">{timer.detail}</span>
 					</a>
-					<div class="flex gap-2">
+					<div class="flex flex-wrap gap-1.5 sm:gap-2">
 						{#if !timers.isDone(timer)}
 							<button type="button" class={action} onclick={() => timers.togglePause(timer)}>
-								{timer.pausedLeft === null ? 'Pause' : 'Resume'}
+								{timer.pausedLeft === null ? t.pause : t.resume}
 							</button>
 						{/if}
 						<button type="button" class={action} onclick={() => timers.addMinute(timer)}>
-							+1 min
+							{t.addMinute}
 						</button>
 						<button type="button" class={action} onclick={() => timers.cancel(timer.id)}>
-							{timers.isDone(timer) ? 'Stop' : 'Cancel'}
+							{timers.isDone(timer) ? t.stop : t.cancel}
 						</button>
 					</div>
 				</div>

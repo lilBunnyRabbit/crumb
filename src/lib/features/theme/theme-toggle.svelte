@@ -1,4 +1,9 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { messages } from '#lib/messages.ts';
+
+	const t = $derived(messages[page.data.lang]);
+
 	function toggle() {
 		const root = document.documentElement;
 		const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -10,8 +15,8 @@
 <button
 	type="button"
 	class="grid size-11 shrink-0 place-items-center rounded-md text-ink hover:bg-shade print:hidden"
-	aria-label="Switch between light and dark"
-	title="Switch between light and dark"
+	aria-label={t.switchTheme}
+	title={t.switchTheme}
 	onclick={toggle}
 >
 	<svg

@@ -34,6 +34,14 @@ A recipe shows uploaded photos in three places: the cover (`imageUrl` with the r
 
 Locally the photos live in `.cloudflare/state`, apart from the live bucket. The local image simulator ignores the quality settings, so file sizes differ from the live site. Cloudflare's free plan covers 5,000 image versions a month, which is about 2,500 uploads. After that uploads answer `503 image_quota_exceeded` until the next month.
 
+## Languages
+
+English is the main text. A recipe can carry a Slovenian translation in `translations.sl`, text only: amounts always come from the English recipe. Whatever is not translated shows in English, and changing an English text drops its translation until a new one is sent. API answers list what is left in `missingTranslations`.
+
+`?lang=sl` or `?lang=en` picks the language and a cookie remembers it on that device. A recipe without a translation shows no switch and stays in English, buttons included.
+
+Button and label texts, plural forms and unit names are in `src/lib/messages.ts`. To add a language, add it to `src/lib/language.ts`; the type checker then asks for its texts. Add it to `openapi.yaml` too.
+
 ## Deploy
 
 1. `bunx cf d1 create` a database named `crumb` and put its ID in `cloudflare.config.ts` and in the `db:migrate:local` script in `package.json`.
@@ -44,5 +52,7 @@ Locally the photos live in `.cloudflare/state`, apart from the live bucket. The 
 ## Roll back
 
 Deploy the previous commit. Leave the `images` table and the `crumb-images` bucket alone: older versions ignore them, and the photo links work again once the newer version is back. Until then those links answer 404.
+
+Versions before translations (API 1.3.0 and older) show every recipe in English and refuse to edit translated ones with `422 unknown field "translations"`. Nothing is lost.
 
 Versions before photos in recipes (API 1.2.0 and older) still show recipes saved by this one, but print photo markers in steps as text, leave out the gallery, and refuse to edit those recipes with `422 unknown field "imageAlt"`. Nothing is lost: it all works again once this version is back.

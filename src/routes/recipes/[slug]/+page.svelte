@@ -2,21 +2,24 @@
 	import { page } from '$app/state';
 	import { readLayout } from '#lib/features/recipe/options.ts';
 	import RecipeView from '#lib/features/recipe/recipe-view.svelte';
+	import { translateRecipe } from '#lib/translations.ts';
 	import type { PageProps } from './$types';
 
 	let { data, params }: PageProps = $props();
+	const recipe = $derived(translateRecipe(data.recipe, data.lang));
 </script>
 
 <svelte:head>
-	<title>{data.recipe.title}</title>
-	{#if data.recipe.description}
-		<meta name="description" content={data.recipe.description} />
+	<title>{recipe.title}</title>
+	{#if recipe.description}
+		<meta name="description" content={recipe.description} />
 	{/if}
 </svelte:head>
 
 {#key params.slug}
 	<RecipeView
-		recipe={data.recipe}
+		{recipe}
+		english={data.recipe}
 		images={data.images}
 		cover={data.cover}
 		slug={params.slug}

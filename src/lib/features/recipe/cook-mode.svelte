@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { formatAmount, type Amount, type UnitSystem } from '#lib/amounts.ts';
+	import { page } from '$app/state';
+	import type { Amount, UnitSystem } from '#lib/amounts.ts';
+	import { messages } from '#lib/messages.ts';
 	import type { Recipe, RecipeImages, Section } from '#lib/recipe.ts';
 	import { parseStep, stepPhotos, timerMs } from '#lib/steps.ts';
 	import { timers, type NewCookTimer } from './cook-timers.svelte.ts';
@@ -16,7 +18,7 @@
 		system: UnitSystem;
 		index: number;
 		closeHref: string;
-		timerFor: (section: Section, step: string, time: Amount) => NewCookTimer;
+		timerFor: (section: Section, stepIndex: number, time: Amount) => NewCookTimer;
 	}
 
 	let {
@@ -29,14 +31,17 @@
 		timerFor
 	}: Props = $props();
 
+	const t = $derived(messages[page.data.lang]);
 	const steps = $derived(
-		recipe.sections.flatMap((section) => section.steps.map((step) => ({ step, section })))
+		recipe.sections.flatMap((section) =>
+			section.steps.map((step, stepIndex) => ({ step, stepIndex, section }))
+		)
 	);
 	const current = $derived(steps[index]);
 	const stepTimers = $derived(
 		parseStep(current?.step ?? '').flatMap((part) =>
 			part.kind === 'time' && part.amount && timerMs(part.amount)
-				? [{ time: part.amount, timer: timerFor(current.section, current.step, part.amount) }]
+				? [{ time: part.amount, timer: timerFor(current.section, current.stepIndex, part.amount) }]
 				: []
 		)
 	);
@@ -79,7 +84,7 @@
 	<header class="border-b-2 border-margin px-5 py-3 sm:px-8">
 		<div class="mx-auto flex max-w-4xl items-center gap-4">
 			<p class="min-w-0 flex-1 truncate">
-				<strong class="text-ink">Step {index + 1} of {steps.length}</strong>
+				<strong class="text-ink">{t.stepOf(index + 1, steps.length)}</strong>
 				<span class="ml-2">{current?.section.name}</span>
 			</p>
 			<ThemeToggle />
@@ -88,13 +93,13 @@
 				data-sveltekit-replacestate
 				class="grid h-11 place-items-center rounded-md bg-shade px-5 font-bold hover:bg-rule"
 			>
-				Close
+				{t.close}
 			</a>
 		</div>
 	</header>
 
 	<main class="mx-auto w-full max-w-4xl flex-1 px-6 py-10 sm:px-8 sm:py-14">
-		<h1 class="sr-only">Cook {recipe.title}</h1>
+		<h1 class="sr-only">{t.cookHeading(recipe.title)}</h1>
 		{#if current}
 			<p
 				class="text-2xl leading-relaxed whitespace-pre-line sm:text-4xl sm:leading-relaxed"
@@ -111,7 +116,7 @@
 							disabled={timers.isActive(timer.id)}
 							onclick={() => timers.start(timer)}
 						>
-							{timers.isActive(timer.id) ? 'Timer running' : 'Start timer'}: {formatAmount(time)}
+							{timers.isActive(timer.id) ? t.timerRunning : t.startTimer}: {t.amount(time)}
 						</button>
 					{/each}
 				</div>
@@ -120,7 +125,7 @@
 			{#if current.section.ingredients.length}
 				<details class="mt-12">
 					<summary class="cursor-pointer rounded-lg py-2 text-lg font-bold text-ink">
-						Ingredients for {current.section.name}
+						{t.ingredientsFor(current.section.name)}
 					</summary>
 					{#key current.section.id}
 						<div class="mt-3 text-lg">
@@ -130,7 +135,7 @@
 				</details>
 			{/if}
 		{:else}
-			<p class="text-2xl">This recipe has no steps yet.</p>
+			<p class="text-2xl">{t.noSteps}</p>
 		{/if}
 	</main>
 
@@ -143,7 +148,7 @@
 				disabled={index === 0}
 				onclick={() => go(-1)}
 			>
-				Back
+				{t.back}
 			</button>
 			<button
 				type="button"
@@ -151,7 +156,7 @@
 				disabled={index >= steps.length - 1}
 				onclick={() => go(1)}
 			>
-				Next step
+				{t.nextStep}
 			</button>
 		</div>
 	</footer>

@@ -1,4 +1,14 @@
 import { photoProblem, stepPhotos } from './steps.ts';
+import { parseTranslations, type Translations } from './translations.ts';
+import {
+	fail,
+	list,
+	MAX_LENGTH,
+	object,
+	optionalText,
+	RecipeValidationError,
+	text
+} from './validation.ts';
 
 export interface Ingredient {
 	id: string;
@@ -51,6 +61,8 @@ export interface Recipe {
 	equipment: string[];
 	notes: string | null;
 	sections: Section[];
+	/** Left out when the recipe is only in English. */
+	translations?: Translations;
 }
 
 export interface RecipeSummary {
@@ -60,8 +72,6 @@ export interface RecipeSummary {
 	description: string | null;
 	imageUrl: string | null;
 }
-
-export class RecipeValidationError extends Error {}
 
 const RECIPE_FIELDS = [
 	'title',
@@ -74,42 +84,9 @@ const RECIPE_FIELDS = [
 	'tags',
 	'equipment',
 	'notes',
-	'sections'
+	'sections',
+	'translations'
 ];
-
-function fail(path: string, expected: string): never {
-	throw new RecipeValidationError(`${path}: expected ${expected}`);
-}
-
-function object(value: unknown, path: string, keys: string[]): Record<string, unknown> {
-	if (typeof value !== 'object' || value === null || Array.isArray(value)) fail(path, 'an object');
-	const unknown = Object.keys(value).find((key) => !keys.includes(key));
-	if (unknown) throw new RecipeValidationError(`${path}: unknown field "${unknown}"`);
-	return value as Record<string, unknown>;
-}
-
-function text(value: unknown, path: string, max: number): string {
-	if (typeof value !== 'string' || !value.trim() || value.trim().length > max) {
-		fail(path, `non-empty text up to ${max} characters`);
-	}
-	return value.trim();
-}
-
-function optionalText(value: unknown, path: string, max: number): string | null {
-	return value === undefined || value === null ? null : text(value, path, max);
-}
-
-function list<T>(
-	value: unknown,
-	path: string,
-	min: number,
-	parse: (item: unknown, path: string) => T
-): T[] {
-	if (!Array.isArray(value) || value.length < min || value.length > 100) {
-		fail(path, `a list of ${min} to 100 items`);
-	}
-	return value.map((item, index) => parse(item, `${path}[${index}]`));
-}
 
 /** The ID in a link to one of our own uploaded images, or null for any other link. */
 export function uploadedImageId(url: string | null, baseUrl: string): string | null {
@@ -145,7 +122,7 @@ function galleryPhoto(value: unknown, path: string): GalleryPhoto {
 	return {
 		imageId: text(input.imageId, `${path}.imageId`, 100),
 		role,
-		alt: text(input.alt, `${path}.alt`, 500),
+		alt: text(input.alt, `${path}.alt`, MAX_LENGTH.photoAlt),
 		sectionId: optionalText(input.sectionId, `${path}.sectionId`, 100)
 	};
 }
@@ -210,10 +187,10 @@ function ingredient(value: unknown, path: string, ids: IdPool): Ingredient {
 	if (typeof fixed !== 'boolean') fail(`${path}.fixed`, 'true or false');
 	return {
 		id: ids.take(input.id, `${path}.id`),
-		name: text(input.name, `${path}.name`, 200),
+		name: text(input.name, `${path}.name`, MAX_LENGTH.ingredientName),
 		quantity,
 		unit: optionalText(input.unit, `${path}.unit`, 40),
-		note: optionalText(input.note, `${path}.note`, 300),
+		note: optionalText(input.note, `${path}.note`, MAX_LENGTH.ingredientNote),
 		fixed
 	};
 }
@@ -222,11 +199,13 @@ function section(value: unknown, path: string, ids: IdPool): Section {
 	const input = object(value, path, ['id', 'name', 'ingredients', 'steps']);
 	return {
 		id: ids.take(input.id, `${path}.id`),
-		name: text(input.name, `${path}.name`, 200),
+		name: text(input.name, `${path}.name`, MAX_LENGTH.sectionName),
 		ingredients: list(input.ingredients, `${path}.ingredients`, 0, (item, itemPath) =>
 			ingredient(item, itemPath, ids)
 		),
-		steps: list(input.steps, `${path}.steps`, 0, (step, stepPath) => text(step, stepPath, 2000))
+		steps: list(input.steps, `${path}.steps`, 0, (step, stepPath) =>
+			text(step, stepPath, MAX_LENGTH.step)
+		)
 	};
 }
 
@@ -239,28 +218,29 @@ export function parseRecipe(value: unknown, baseUrl: string, current?: Recipe): 
 		fail('recipe.servings', 'a positive whole number');
 	}
 	const cover = imageUrl(input.imageUrl, 'recipe.imageUrl', baseUrl);
-	const imageAlt = optionalText(input.imageAlt, 'recipe.imageAlt', 500);
+	const imageAlt = optionalText(input.imageAlt, 'recipe.imageAlt', MAX_LENGTH.imageAlt);
 	const gallery = list(input.gallery ?? [], 'recipe.gallery', 0, galleryPhoto);
 	const sections = list(input.sections, 'recipe.sections', 1, (item, path) =>
 		section(item, path, ids)
 	);
 	checkStepPhotos(sections, current);
 	checkGallery(gallery, sections, uploadedImageId(cover, baseUrl));
-	return {
-		title: text(input.title, 'recipe.title', 200),
-		description: optionalText(input.description, 'recipe.description', 1000),
+	const recipe: Recipe = {
+		title: text(input.title, 'recipe.title', MAX_LENGTH.title),
+		description: optionalText(input.description, 'recipe.description', MAX_LENGTH.description),
 		imageUrl: cover,
 		imageAlt: cover && imageAlt,
 		gallery,
 		servings,
-		time: optionalText(input.time, 'recipe.time', 60),
+		time: optionalText(input.time, 'recipe.time', MAX_LENGTH.time),
 		tags: list(input.tags ?? [], 'recipe.tags', 0, (tag, path) => text(tag, path, 40)),
 		equipment: list(input.equipment ?? [], 'recipe.equipment', 0, (item, path) =>
-			text(item, path, 200)
+			text(item, path, MAX_LENGTH.equipment)
 		),
-		notes: optionalText(input.notes, 'recipe.notes', 5000),
+		notes: optionalText(input.notes, 'recipe.notes', MAX_LENGTH.notes),
 		sections
 	};
+	return { ...recipe, translations: parseTranslations(input.translations, recipe, current) };
 }
 
 /** Fields left out stay as they are; `sectionUpdates` changes the named sections and leaves the rest. */
@@ -270,7 +250,12 @@ export function applyRecipePatch(current: Recipe, value: unknown, baseUrl: strin
 		'sectionUpdates'
 	]);
 	const coverChanges = patch.imageUrl !== undefined && patch.imageUrl !== current.imageUrl;
-	const base = coverChanges ? { ...current, imageAlt: null } : current;
+	// Only translations that are sent get checked; parseRecipe carries over the ones that still fit.
+	const base = {
+		...current,
+		imageAlt: coverChanges ? null : current.imageAlt,
+		translations: undefined
+	};
 	if (sectionUpdates === undefined) return parseRecipe({ ...base, ...patch }, baseUrl, current);
 	if (patch.sections !== undefined) {
 		throw new RecipeValidationError('recipe: send either sections or sectionUpdates, not both');

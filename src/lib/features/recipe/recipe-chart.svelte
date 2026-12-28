@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import type { UnitSystem } from '#lib/amounts.ts';
 	import { sectionChart } from '#lib/chart.ts';
+	import { messages } from '#lib/messages.ts';
 	import type { GalleryPhoto, RecipeImages, Section } from '#lib/recipe.ts';
 	import { ingredientAmount } from './ingredient-amount.ts';
 	import PhotoRow from './photo-row.svelte';
@@ -8,14 +10,17 @@
 
 	interface Props {
 		section: Section;
+		/** The same section in English, which places the ingredients. */
+		english: Section;
 		photos: GalleryPhoto[];
 		images: RecipeImages;
 		factor: number;
 		system: UnitSystem;
 	}
 
-	let { section, photos, images, factor, system }: Props = $props();
-	const chart = $derived(sectionChart(section));
+	let { section, english, photos, images, factor, system }: Props = $props();
+	const t = $derived(messages[page.data.lang]);
+	const chart = $derived(sectionChart(section, english));
 	const looseSteps = $derived(chart ? chart.prep : section.steps);
 </script>
 
@@ -31,7 +36,12 @@
 	{/if}
 	{#if chart}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex (keyboard users need focus to scroll it) -->
-		<div class="mt-5 overflow-x-auto" tabindex="0" role="region" aria-label="{section.name} chart">
+		<div
+			class="mt-5 overflow-x-auto"
+			tabindex="0"
+			role="region"
+			aria-label={t.chartOf(section.name)}
+		>
 			<table class="min-w-max border-collapse text-sm leading-normal">
 				<tbody>
 					{#each chart.rows as { ingredient, step: usedIn }, row (ingredient.id)}
@@ -41,7 +51,9 @@
 								colspan={usedIn + 1}
 								class="min-w-52 border border-rule bg-shade px-4 py-2.5 text-left font-normal"
 							>
-								<strong class="text-ink">{ingredientAmount(ingredient, factor, system)}</strong>
+								<strong class="text-ink">
+									{ingredientAmount(ingredient, factor, system, t.amount)}
+								</strong>
 								{ingredient.name}
 							</th>
 							{#if row === 0}

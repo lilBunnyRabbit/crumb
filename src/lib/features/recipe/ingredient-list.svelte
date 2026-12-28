@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import type { UnitSystem } from '#lib/amounts.ts';
+	import { messages } from '#lib/messages.ts';
 	import type { Ingredient } from '#lib/recipe.ts';
 	import { ingredientAmount } from './ingredient-amount.ts';
 
@@ -10,6 +12,7 @@
 	}
 
 	let { ingredients, factor, system }: Props = $props();
+	const t = $derived(messages[page.data.lang]);
 </script>
 
 <ul>
@@ -23,7 +26,7 @@
 					class="mt-1 size-4 shrink-0 cursor-pointer accent-ink outline-none print:hidden"
 				/>
 				<span class="min-w-0">
-					<strong class="text-ink">{ingredientAmount(ingredient, factor, system)}</strong>
+					<strong class="text-ink">{ingredientAmount(ingredient, factor, system, t.amount)}</strong>
 					{ingredient.name}
 					{#if ingredient.note}
 						<span class="block text-sm opacity-80">{ingredient.note}</span>

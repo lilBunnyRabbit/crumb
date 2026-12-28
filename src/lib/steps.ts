@@ -30,6 +30,16 @@ export function photoProblem(step: string): string | null {
 	return step.replace(PHOTO, '').match(BROKEN_PHOTO)?.[0] ?? null;
 }
 
+/** What a translated step has to repeat: every marker without its name, in a fixed order. */
+export function stepMarkers(step: string): string[] {
+	return [
+		...stepPhotos(step).map(({ imageId }) => `!{${imageId}}`),
+		...[...step.replace(PHOTO, '').matchAll(MARKER)].map(
+			([, sigil, , amount]) => `${sigil}{${amount.trim()}}`
+		)
+	].sort();
+}
+
 /** The step's prose in parts. Photos are left out: they are shown below the text. */
 export function parseStep(stepWithPhotos: string): StepPart[] {
 	const step = stepWithPhotos.replace(PHOTO, '').trim();
@@ -66,11 +76,16 @@ export function stepText(step: string): string {
 }
 
 const MINUTE = 60_000;
-const TIME_UNITS: [RegExp, number][] = [
-	[/^s(ec(ond)?s?)?$/i, 1000],
-	[/^m(in(ute)?s?)?$/i, MINUTE],
-	[/^h((ou)?rs?)?$/i, 60 * MINUTE]
+const TIME_UNITS: [pattern: RegExp, ms: number, symbol: string][] = [
+	[/^s(ec(ond)?s?)?$/i, 1000, 's'],
+	[/^m(in(ute)?s?)?$/i, MINUTE, 'min'],
+	[/^h((ou)?rs?)?$/i, 60 * MINUTE, 'h']
 ];
+
+/** The international symbol of a time unit, which needs no plural or case. */
+export function timeSymbol(unit: string): string | undefined {
+	return TIME_UNITS.find(([pattern]) => pattern.test(unit))?.[2];
+}
 
 /** How long to set a timer for: the short end of a range, so nothing burns. */
 export function timerMs({ values, unit }: Amount): number | null {

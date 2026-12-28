@@ -13,6 +13,10 @@
 
 	const cooking = $derived(readLayout(page.url.searchParams) === RecipeLayout.COOK);
 
+	$effect(() => {
+		document.documentElement.lang = page.data.lang;
+	});
+
 	$effect(() => timers.load());
 
 	$effect(() => {

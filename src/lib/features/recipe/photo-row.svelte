@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { messages } from '#lib/messages.ts';
 	import type { PhotoRole, RecipeImages } from '#lib/recipe.ts';
 
 	interface Props {
@@ -10,6 +12,7 @@
 	}
 
 	let { photos, images, maxHeight = 16, class: className }: Props = $props();
+	const t = $derived(messages[page.data.lang]);
 	const shown = $derived(
 		photos.flatMap(({ imageId, alt, role }) => {
 			const image = images[imageId];
@@ -27,7 +30,7 @@
 			<a
 				href={image.url}
 				target="_blank"
-				title="Open full size"
+				title={t.openPhoto}
 				class="break-inside-avoid"
 				style:width
 			>

@@ -26,11 +26,16 @@ function findStep(ingredient: Ingredient, steps: Set<string>[]): number {
 	return Math.max(0, scores.indexOf(Math.max(...scores)));
 }
 
-export function sectionChart({ ingredients, steps }: Section): SectionChart | null {
+/** `english` decides where the ingredients go, because other languages inflect their names in the steps. */
+export function sectionChart(section: Section, english = section): SectionChart | null {
+	const { ingredients, steps } = section;
 	if (!ingredients.length || !steps.length) return null;
-	const stepWords = steps.map((step) => new Set(words(stepText(step))));
+	const stepWords = english.steps.map((step) => new Set(words(stepText(step))));
 	const placed = ingredients
-		.map((ingredient) => ({ ingredient, step: findStep(ingredient, stepWords) }))
+		.map((ingredient, index) => ({
+			ingredient,
+			step: findStep(english.ingredients[index], stepWords)
+		}))
 		.sort((a, b) => a.step - b.step);
 	const first = placed[0].step;
 	const rows = placed.map(({ ingredient, step }) => ({ ingredient, step: step - first }));

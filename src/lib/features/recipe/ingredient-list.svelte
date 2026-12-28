@@ -19,11 +19,11 @@
 	{#each ingredients as ingredient (ingredient.id)}
 		<li class="break-inside-avoid border-b border-rule">
 			<label
-				class="flex cursor-pointer gap-3 py-2 leading-normal has-checked:line-through has-checked:opacity-60 has-focus-visible:outline-3 has-focus-visible:outline-ink"
+				class="flex cursor-pointer gap-3 py-2.5 leading-normal has-checked:line-through has-checked:opacity-60 has-focus-visible:outline-3 has-focus-visible:outline-ink print:py-2"
 			>
 				<input
 					type="checkbox"
-					class="mt-1 size-4 shrink-0 cursor-pointer accent-ink outline-none print:hidden"
+					class="mt-0.5 size-5 shrink-0 cursor-pointer accent-ink outline-none print:hidden"
 				/>
 				<span class="min-w-0">
 					<strong class="text-ink">{ingredientAmount(ingredient, factor, system, t.amount)}</strong>

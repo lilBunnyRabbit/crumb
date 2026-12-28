@@ -16,8 +16,12 @@
 		'grid size-11 place-items-center rounded-md bg-shade text-ink hover:bg-rule disabled:opacity-40';
 </script>
 
-<div class="flex flex-wrap items-center gap-3 sm:gap-6">
-	<div class="flex items-center gap-1" role="group" aria-label={t.servingsLabel}>
+<div class="contents sm:flex sm:flex-wrap sm:items-center sm:gap-6">
+	<div
+		class="flex w-full items-center justify-between gap-1 rounded-md bg-shade sm:w-auto sm:bg-transparent"
+		role="group"
+		aria-label={t.servingsLabel}
+	>
 		<button
 			type="button"
 			class={stepButton}
@@ -60,10 +64,10 @@
 			</svg>
 		</button>
 	</div>
-	<div class="relative">
+	<div class="relative flex-1 sm:flex-none">
 		<select
 			aria-label={t.units}
-			class="h-11 cursor-pointer appearance-none rounded-md bg-shade pr-11 pl-4 hover:bg-rule"
+			class="h-11 w-full cursor-pointer appearance-none rounded-md bg-shade pr-11 pl-4 hover:bg-rule"
 			bind:value={system}
 		>
 			<option value={UnitSystem.WRITTEN}>{t.originalUnits}</option>

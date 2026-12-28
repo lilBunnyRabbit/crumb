@@ -25,7 +25,7 @@
 	<title>{t.cookbookTitle}</title>
 </svelte:head>
 
-<header class="mx-auto max-w-6xl px-5 pt-14 sm:px-8 sm:pt-20">
+<header class="mx-auto max-w-6xl px-5 pt-6 sm:px-8 sm:pt-20">
 	<div class="flex flex-wrap items-center justify-between gap-x-2">
 		<h1 class="font-display text-4xl leading-relaxed text-ink sm:text-5xl sm:leading-relaxed">
 			Crumb
@@ -54,7 +54,7 @@
 	</form>
 </header>
 
-<main class="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+<main class="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-14">
 	{#if offline}
 		<p class="mb-8 text-lg" role="status">{t.searchingNamesOnly}</p>
 	{/if}

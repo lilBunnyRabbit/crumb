@@ -49,7 +49,7 @@
 							<th
 								scope="row"
 								colspan={usedIn + 1}
-								class="min-w-52 border border-rule bg-shade px-4 py-2.5 text-left font-normal"
+								class="max-w-40 min-w-36 border border-rule bg-shade px-3 py-2.5 text-left font-normal sm:max-w-none sm:min-w-52 sm:px-4"
 							>
 								<strong class="text-ink">
 									{ingredientAmount(ingredient, factor, system, t.amount)}
@@ -58,7 +58,10 @@
 							</th>
 							{#if row === 0}
 								{#each chart.steps as { step, rows }, index (index)}
-									<td rowspan={rows} class="max-w-64 min-w-48 border border-rule px-4 py-2.5">
+									<td
+										rowspan={rows}
+										class="max-w-64 min-w-48 border border-rule px-3 py-2.5 sm:px-4"
+									>
 										<StepText {step} {factor} {system} />
 									</td>
 								{/each}

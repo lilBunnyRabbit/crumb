@@ -83,9 +83,9 @@
 <div class="flex min-h-dvh flex-col bg-paper">
 	<header class="border-b-2 border-margin px-5 py-3 sm:px-8">
 		<div class="mx-auto flex max-w-4xl items-center gap-4">
-			<p class="min-w-0 flex-1 truncate">
-				<strong class="text-ink">{t.stepOf(index + 1, steps.length)}</strong>
-				<span class="ml-2">{current?.section.name}</span>
+			<p class="min-w-0 flex-1 leading-snug sm:flex sm:gap-2">
+				<strong class="block shrink-0 text-ink">{t.stepOf(index + 1, steps.length)}</strong>
+				<span class="block truncate">{current?.section.name}</span>
 			</p>
 			<ThemeToggle />
 			<a
@@ -98,7 +98,7 @@
 		</div>
 	</header>
 
-	<main class="mx-auto w-full max-w-4xl flex-1 px-6 py-10 sm:px-8 sm:py-14">
+	<main class="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8 sm:py-14">
 		<h1 class="sr-only">{t.cookHeading(recipe.title)}</h1>
 		{#if current}
 			<p
@@ -123,8 +123,22 @@
 			{/if}
 			<PhotoRow photos={stepPhotos(current.step)} {images} maxHeight={24} class="mt-8" />
 			{#if current.section.ingredients.length}
-				<details class="mt-12">
-					<summary class="cursor-pointer rounded-lg py-2 text-lg font-bold text-ink">
+				<details class="group mt-10 sm:mt-12">
+					<summary
+						class="flex cursor-pointer list-none items-start gap-2 rounded-lg py-2 text-lg font-bold text-ink [&::-webkit-details-marker]:hidden"
+					>
+						<svg
+							viewBox="0 0 24 24"
+							class="mt-1 size-5 shrink-0 group-open:rotate-90"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2.5"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="m9 6 6 6-6 6" />
+						</svg>
 						{t.ingredientsFor(current.section.name)}
 					</summary>
 					{#key current.section.id}

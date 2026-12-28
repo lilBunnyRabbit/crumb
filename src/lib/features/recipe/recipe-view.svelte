@@ -85,24 +85,26 @@
 		<div
 			class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 px-3 pt-4 sm:px-6 sm:pt-8 print:hidden"
 		>
-			<div class="flex items-center gap-1">
+			<div class="flex w-full items-center gap-1 sm:w-auto">
 				<a
 					href="/"
 					class="grid h-11 place-items-center px-2 underline decoration-margin underline-offset-4 hover:text-ink"
 				>
 					{t.allRecipes}
 				</a>
-				<ThemeToggle />
-				<LanguageSwitch {languages} />
+				<div class="ml-auto flex items-center gap-1 sm:ml-0">
+					<LanguageSwitch {languages} />
+					<ThemeToggle />
+				</div>
 			</div>
-			<nav class="flex gap-1.5" aria-label={t.waysToRead}>
+			<nav class="flex w-full gap-1.5 sm:w-auto" aria-label={t.waysToRead}>
 				{#each layouts as { value, label } (value)}
 					<a
 						href={linkQuery(value)}
 						data-sveltekit-reset={value === RecipeLayout.COOK ? undefined : 'false'}
 						data-sveltekit-replacestate={value === RecipeLayout.COOK ? undefined : ''}
 						aria-current={layout === value ? 'page' : undefined}
-						class="grid h-11 place-items-center rounded-t-lg bg-shade px-5 hover:text-ink aria-[current]:bg-paper aria-[current]:font-bold aria-[current]:text-ink"
+						class="grid h-11 flex-1 place-items-center rounded-t-lg bg-shade px-2 hover:text-ink aria-[current]:bg-paper aria-[current]:font-bold aria-[current]:text-ink sm:flex-none sm:px-5"
 					>
 						{label}
 					</a>
@@ -137,14 +139,29 @@
 				/>
 			</header>
 
-			<div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-6 print:hidden">
+			<div
+				class="flex flex-wrap items-center justify-between gap-3 py-6 sm:gap-x-8 sm:gap-y-4 print:hidden"
+			>
 				<RecipeControls bind:servings bind:system />
 				<button
 					type="button"
-					class="h-11 rounded-md border border-ink px-5 text-ink hover:bg-shade"
+					class="grid h-11 w-11 place-items-center rounded-md border border-ink text-ink hover:bg-shade sm:w-auto sm:px-5"
+					aria-label={t.print}
 					onclick={() => print()}
 				>
-					{t.print}
+					<svg
+						viewBox="0 0 24 24"
+						class="size-5 sm:hidden"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M7 9V3h10v6M7 18H4v-9h16v9h-3M7 14h10v7H7z" />
+					</svg>
+					<span class="hidden sm:inline">{t.print}</span>
 				</button>
 			</div>
 

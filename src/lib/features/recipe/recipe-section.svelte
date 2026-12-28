@@ -32,9 +32,9 @@
 			<PhotoRow {photos} {images} />
 			<ol class="max-w-prose space-y-6 print:space-y-3">
 				{#each section.steps as step, index (index)}
-					<li class="flex break-inside-avoid gap-5">
+					<li class="flex break-inside-avoid gap-2 sm:gap-5 print:gap-5">
 						<span
-							class="w-6 shrink-0 text-right font-display text-lg leading-loose text-ink"
+							class="w-6 shrink-0 font-display text-lg leading-loose text-ink sm:text-right print:text-right"
 							aria-hidden="true"
 						>
 							{index + 1}

@@ -48,6 +48,7 @@
 
 	function go(delta: number) {
 		index = Math.max(0, Math.min(steps.length - 1, index + delta));
+		scrollTo(0, 0);
 	}
 
 	function onkeydown(event: KeyboardEvent) {

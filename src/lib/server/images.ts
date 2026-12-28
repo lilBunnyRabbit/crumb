@@ -37,7 +37,8 @@ export class ImageError extends Error {
 	}
 }
 
-const UNREADABLE = new Set([9412, 9520, 9523]);
+/** 9516 is the live answer for a damaged file, 9523 the one from the local simulator. */
+const UNREADABLE = new Set([9412, 9516, 9520, 9523]);
 const QUOTA_USED_UP = 9422;
 const TOO_MANY_PIXELS = 9413;
 

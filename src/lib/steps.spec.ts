@@ -42,18 +42,24 @@ it.each([
 });
 
 it('does not take an exclamation mark for a photo', () => {
-	const step = 'Careful! Add the @cream{80%g}, wait! Then #pan{}!';
+	const step = 'Careful! Add the @cream{1000-1200%g}, wait! Then #pan{}!';
 	expect(stepPhotos(step)).toEqual([]);
 	expect(photoProblem(step)).toBeNull();
 	expect(stepText(step)).toBe('Careful! Add the cream, wait! Then pan!');
 });
 
-it.each([`!{${ID}}`, `! {${ID}}`, '!Dough{photo-1}', '!Dough{}', `!Tin #2 @ rest{${ID.slice(1)}}`])(
-	'finds the broken photo marker %s',
-	(marker) => {
-		expect(photoProblem(`Fold. ${marker}`)).toBe(marker);
-	}
-);
+it.each([
+	`!{${ID}}`,
+	`! {${ID}}`,
+	'!Dough{photo-1}',
+	'!Dough{}',
+	`!Tin #2 @ rest{${ID.slice(1)}}`,
+	`!Tin #2{${ID}.webp}`,
+	`!Tin #2{x${ID.slice(1)}}`,
+	`!Tin #2{https://a.example/images/${ID}.webp}`
+])('finds the broken photo marker %s', (marker) => {
+	expect(photoProblem(`Fold. ${marker}`)).toBe(marker);
+});
 
 it.each([
 	['28-35%minutes', 28 * 60_000],

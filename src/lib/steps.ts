@@ -18,7 +18,7 @@ export interface StepPhoto {
 const PHOTO = /\s*!([^!{}\n]*[^!{}\s])\{([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})\}/g;
 
 // Alt text with @, # or ~ only counts when the braces hold something like an ID: `Hot! Add @milk{80%g}` is fine.
-const BROKEN_PHOTO = /![^!@#~{}\n]*\{[^{}\n]*\}|![^!{}\n]*\{[\da-f-]{20,}\}/i;
+const BROKEN_PHOTO = /![^!@#~{}\n]*\{[^{}\n]*\}|![^!{}\n]*\{[^{}\n]*-\w{4}-[^{}\n]*\}/;
 
 /** The photos of a step, written as `!alt text{imageId}`. */
 export function stepPhotos(step: string): StepPhoto[] {

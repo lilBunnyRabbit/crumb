@@ -4,6 +4,8 @@ import { imageType, isAnimated, readLimited } from './image-bytes.ts';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_PIXELS = 25_000_000;
+/** The WebP format cannot store a longer side. */
+const MAX_WEBP_SIDE = 16383;
 
 /** Change the profile together with the variants, so the same photo is processed again. */
 const PROFILE = 'v1';
@@ -54,7 +56,7 @@ function uploadError(error: unknown): unknown {
 		);
 	}
 	if (UNREADABLE.has(code)) {
-		return new ImageError(422, 'invalid_image', 'The image is damaged and cannot be read.');
+		return new ImageError(422, 'invalid_image', 'The image is damaged or cannot be processed.');
 	}
 	return error;
 }
@@ -145,6 +147,9 @@ async function findByDigest(digest: string): Promise<ImageRow | null> {
 async function process(bytes: Uint8Array<ArrayBuffer>) {
 	const { width, height } = await inspect(bytes);
 	if (width * height > MAX_PIXELS) throw tooManyPixels();
+	if (height * Math.min(1, FULL.width / width) > MAX_WEBP_SIDE) {
+		throw new ImageError(413, 'image_too_tall', 'The image is too tall. Crop or split it.');
+	}
 
 	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).toHex();
 	const existing = await findByDigest(digest);

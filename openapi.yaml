@@ -217,14 +217,14 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '413':
-          description: '`image_too_large`: over 10 MiB. `too_many_pixels`: over 25 megapixels'
+          description: '`image_too_large`: over 10 MiB. `too_many_pixels`: over 25 megapixels. `image_too_tall`: over 16383 px tall after resizing'
           content: *error
         '415':
           description: |
             `unsupported_image`: not a PNG, JPEG or WebP, or Content-Type does not match the image. `animated_image`: animated
           content: *error
         '422':
-          description: '`empty_image`: no body. `invalid_image`: the image is damaged'
+          description: '`empty_image`: no body. `invalid_image`: the image is damaged or cannot be processed'
           content: *error
         '429':
           description: '`too_many_uploads`: more than 20 uploads in a minute'

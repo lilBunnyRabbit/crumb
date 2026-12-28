@@ -24,15 +24,21 @@
 {#if shown.length}
 	<div class={['flex flex-wrap items-start gap-6 print:gap-4', className]}>
 		{#each shown as { image, alt, width }, index (`${index} ${image.url}`)}
-			<img
-				src={image.url}
-				{alt}
-				width={image.width}
-				height={image.height}
-				loading="lazy"
-				class="break-inside-avoid rounded-sm shadow-card"
+			<a
+				href={image.url}
+				target="_blank"
+				title="Open full size"
+				class="break-inside-avoid"
 				style:width
-			/>
+			>
+				<img
+					src={image.url}
+					{alt}
+					width={image.width}
+					height={image.height}
+					class="w-full rounded-sm shadow-card"
+				/>
+			</a>
 		{/each}
 	</div>
 {/if}

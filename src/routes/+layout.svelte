@@ -2,6 +2,8 @@
 	import './layout.css';
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
+	import bodyFont from '#lib/assets/fonts/literata-latin-400-normal.woff2';
+	import titleFont from '#lib/assets/fonts/playwrite-hr-latin-400-normal.woff2';
 	import { timers } from '#lib/features/recipe/cook-timers.svelte.ts';
 	import { readLayout, RecipeLayout } from '#lib/features/recipe/options.ts';
 	import TimerBar from '#lib/features/recipe/timer-bar.svelte';
@@ -22,6 +24,9 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
+	{#each [titleFont, bodyFont] as font (font)}
+		<link rel="preload" href={font} as="font" type="font/woff2" crossorigin="anonymous" />
+	{/each}
 </svelte:head>
 
 <svelte:window onstorage={(event) => timers.onstorage(event)} onclick={() => timers.allowSound()} />

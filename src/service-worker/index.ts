@@ -92,7 +92,9 @@ async function savePages(): Promise<void> {
 			continue;
 		}
 		if (!(await savePage(pages, page.path))) continue;
-		await Promise.allSettled((await thumbnailsOn(pages, page.path)).map(savePhoto));
+		const photos = await Promise.allSettled((await thumbnailsOn(pages, page.path)).map(savePhoto));
+		// Left out of the list, so the next visit tries this page again.
+		if (photos.some(({ status }) => status === 'rejected')) continue;
 		saved = [...saved.filter(({ path }) => path !== page.path), page];
 		// After each page, because the browser may stop the worker halfway.
 		await pages.put(RECIPES, Response.json(saved));

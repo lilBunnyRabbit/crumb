@@ -470,9 +470,9 @@ components:
             Shows the photo with this section instead of at the end. It must be a section that is in the recipe after the
             edit, so a new recipe or section has to be saved first.
         url: { type: string, description: Ignored. Accepted so an entry can be sent back as read. }
-        thumbnailUrl: { type: string, description: Ignored, like `url`. }
-        width: { type: integer, description: Ignored, like `url`. }
-        height: { type: integer, description: Ignored, like `url`. }
+        thumbnailUrl: { type: string, description: 'Ignored, like `url`.' }
+        width: { type: integer, description: 'Ignored, like `url`.' }
+        height: { type: integer, description: 'Ignored, like `url`.' }
     GalleryPhoto:
       type: object
       required: [imageId, role, alt, sectionId, url, thumbnailUrl, width, height]

@@ -48,7 +48,7 @@ it('does not take an exclamation mark for a photo', () => {
 	expect(stepText(step)).toBe('Careful! Add the cream, wait! Then pan!');
 });
 
-it.each([`!{${ID}}`, `! {${ID}}`, '!Dough{photo-1}', '!Dough{}'])(
+it.each([`!{${ID}}`, `! {${ID}}`, '!Dough{photo-1}', '!Dough{}', `!Tin #2 @ rest{${ID.slice(1)}}`])(
 	'finds the broken photo marker %s',
 	(marker) => {
 		expect(photoProblem(`Fold. ${marker}`)).toBe(marker);

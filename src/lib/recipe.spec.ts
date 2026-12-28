@@ -164,6 +164,12 @@ describe('photos', () => {
 		]);
 	});
 
+	it('lets an unrelated edit pass when an old step only looks like a photo', () => {
+		const old = structuredClone(current);
+		old.sections[1].steps = ['Careful! Serve {warm}.'];
+		expect(patch({ notes: 'x' }, old)).toEqual({ ...old, notes: 'x' });
+	});
+
 	it('names a step with a broken photo marker', () => {
 		const steps = ['Fold. !Folded{photo-1}'];
 		expect(() => patch({ sectionUpdates: [{ id: sponge.id, steps }] })).toThrow(

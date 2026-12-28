@@ -17,6 +17,9 @@ export interface StepPhoto {
 // Only a real image ID makes a photo, so an exclamation mark in ordinary prose stays text.
 const PHOTO = /\s*!([^!{}\n]*[^!{}\s])\{([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})\}/g;
 
+// Alt text with @, # or ~ only counts when the braces hold something like an ID: `Hot! Add @milk{80%g}` is fine.
+const BROKEN_PHOTO = /![^!@#~{}\n]*\{[^{}\n]*\}|![^!{}\n]*\{[\da-f-]{20,}\}/i;
+
 /** The photos of a step, written as `!alt text{imageId}`. */
 export function stepPhotos(step: string): StepPhoto[] {
 	return [...step.matchAll(PHOTO)].map(([, alt, imageId]) => ({ imageId, alt: alt.trim() }));
@@ -24,7 +27,7 @@ export function stepPhotos(step: string): StepPhoto[] {
 
 /** Something in the step that was meant as a photo but has no alt text or a malformed image ID. */
 export function photoProblem(step: string): string | null {
-	return step.replace(PHOTO, '').match(/![^!@#~{}\n]*\{[^{}\n]*\}/)?.[0] ?? null;
+	return step.replace(PHOTO, '').match(BROKEN_PHOTO)?.[0] ?? null;
 }
 
 /** The step's prose in parts. Photos are left out: they are shown below the text. */

@@ -165,11 +165,20 @@ function checkGallery(gallery: GalleryPhoto[], sections: Section[], coverId: str
 	}
 }
 
-function stepWithPhotos(value: unknown, path: string): string {
-	const step = text(value, path, 2000);
-	const problem = photoProblem(step);
-	if (problem) fail(path, `a photo as !alt text{imageId}, got "${problem}"`);
-	return step;
+/** Steps already saved are skipped, so old text that looks like a photo never blocks another edit. */
+function checkStepPhotos(sections: Section[], current?: Recipe): void {
+	const saved = new Set(current?.sections.flatMap(({ steps }) => steps));
+	for (const [section, { steps }] of sections.entries()) {
+		for (const [index, step] of steps.entries()) {
+			const problem = saved.has(step) ? null : photoProblem(step);
+			if (problem) {
+				fail(
+					`recipe.sections[${section}].steps[${index}]`,
+					`a photo as !alt text{imageId}, got "${problem}"`
+				);
+			}
+		}
+	}
 }
 
 /** Hands out new IDs, and accepts a given ID once and only if the edited recipe already has it. */
@@ -217,7 +226,7 @@ function section(value: unknown, path: string, ids: IdPool): Section {
 		ingredients: list(input.ingredients, `${path}.ingredients`, 0, (item, itemPath) =>
 			ingredient(item, itemPath, ids)
 		),
-		steps: list(input.steps, `${path}.steps`, 0, stepWithPhotos)
+		steps: list(input.steps, `${path}.steps`, 0, (step, stepPath) => text(step, stepPath, 2000))
 	};
 }
 
@@ -235,6 +244,7 @@ export function parseRecipe(value: unknown, baseUrl: string, current?: Recipe): 
 	const sections = list(input.sections, 'recipe.sections', 1, (item, path) =>
 		section(item, path, ids)
 	);
+	checkStepPhotos(sections, current);
 	checkGallery(gallery, sections, uploadedImageId(cover, baseUrl));
 	return {
 		title: text(input.title, 'recipe.title', 200),

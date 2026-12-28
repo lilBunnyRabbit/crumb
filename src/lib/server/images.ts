@@ -107,7 +107,7 @@ async function inspect(bytes: BufferSource): Promise<{ width: number; height: nu
 
 async function resize(bytes: BufferSource, { width, quality }: typeof FULL): Promise<ArrayBuffer> {
 	const result = await env.IMAGES.input(streamOf(bytes))
-		.transform({ width, fit: 'scale-down' })
+		.transform({ width, height: MAX_WEBP_SIDE, fit: 'scale-down' })
 		.output({ format: 'image/webp', quality, anim: false });
 	return new Response(result.image()).arrayBuffer();
 }
@@ -147,9 +147,6 @@ async function findByDigest(digest: string): Promise<ImageRow | null> {
 async function process(bytes: Uint8Array<ArrayBuffer>) {
 	const { width, height } = await inspect(bytes);
 	if (width * height > MAX_PIXELS) throw tooManyPixels();
-	if (height * Math.min(1, FULL.width / width) > MAX_WEBP_SIDE) {
-		throw new ImageError(413, 'image_too_tall', 'The image is too tall. Crop or split it.');
-	}
 
 	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).toHex();
 	const existing = await findByDigest(digest);

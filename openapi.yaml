@@ -217,7 +217,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '413':
-          description: '`image_too_large`: over 10 MiB. `too_many_pixels`: over 25 megapixels. `image_too_tall`: over 16383 px tall after resizing'
+          description: '`image_too_large`: over 10 MiB. `too_many_pixels`: over 25 megapixels'
           content: *error
         '415':
           description: |

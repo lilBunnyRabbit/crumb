@@ -4,6 +4,7 @@
 	import { messages } from '#lib/messages.ts';
 	import type { GalleryPhoto, Recipe, RecipeImages, Section } from '#lib/recipe.ts';
 	import { parseStep, stepPhotos, timerMs } from '#lib/steps.ts';
+	import type { CookProgress } from './cook-progress.svelte.ts';
 	import { timers, type NewCookTimer } from './cook-timers.svelte.ts';
 	import ThemeToggle from '#lib/features/theme/theme-toggle.svelte';
 	import IngredientList from './ingredient-list.svelte';
@@ -16,26 +17,18 @@
 		images: RecipeImages;
 		factor: number;
 		system: UnitSystem;
-		index: number;
+		progress: CookProgress;
 		closeHref: string;
 		photosOf: (section: Section) => GalleryPhoto[];
 		noteFor: (section: Section, stepIndex: number) => string | undefined;
 		timerFor: (section: Section, stepIndex: number, time: Amount) => NewCookTimer;
 	}
 
-	let {
-		recipe,
-		images,
-		factor,
-		system,
-		index = $bindable(),
-		closeHref,
-		photosOf,
-		noteFor,
-		timerFor
-	}: Props = $props();
+	let { recipe, images, factor, system, progress, closeHref, photosOf, noteFor, timerFor }: Props =
+		$props();
 
 	const t = $derived(messages[page.data.lang]);
+	const index = $derived(progress.step);
 	const steps = $derived(
 		recipe.sections.flatMap((section) =>
 			section.steps.map((step, stepIndex) => ({ step, stepIndex, section }))
@@ -53,7 +46,7 @@
 	);
 
 	function go(delta: number) {
-		index = Math.max(0, Math.min(steps.length - 1, index + delta));
+		progress.step = Math.max(0, Math.min(steps.length - 1, index + delta));
 		scrollTo(0, 0);
 	}
 
@@ -157,7 +150,12 @@
 					{@render summary(t.ingredientsFor(current.section.name))}
 					{#key current.section.id}
 						<div class="mt-3 text-lg">
-							<IngredientList ingredients={current.section.ingredients} {factor} {system} />
+							<IngredientList
+								ingredients={current.section.ingredients}
+								{factor}
+								{system}
+								{progress}
+							/>
 						</div>
 					{/key}
 				</details>

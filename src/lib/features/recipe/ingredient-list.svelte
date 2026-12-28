@@ -3,15 +3,17 @@
 	import type { UnitSystem } from '#lib/amounts.ts';
 	import { messages } from '#lib/messages.ts';
 	import type { Ingredient } from '#lib/recipe.ts';
+	import type { CookProgress } from './cook-progress.svelte.ts';
 	import { ingredientAmount } from './ingredient-amount.ts';
 
 	interface Props {
 		ingredients: Ingredient[];
 		factor: number;
 		system: UnitSystem;
+		progress: CookProgress;
 	}
 
-	let { ingredients, factor, system }: Props = $props();
+	let { ingredients, factor, system, progress }: Props = $props();
 	const t = $derived(messages[page.data.lang]);
 </script>
 
@@ -25,6 +27,8 @@
 			>
 				<input
 					type="checkbox"
+					checked={progress.isTicked(ingredient.id)}
+					onchange={() => progress.toggleTick(ingredient.id)}
 					class="mt-0.5 size-5 shrink-0 cursor-pointer accent-ink outline-none print:hidden"
 				/>
 				<strong class="text-ink">{ingredientAmount(ingredient, factor, system, t.amount)}</strong>

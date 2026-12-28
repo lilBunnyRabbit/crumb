@@ -2,6 +2,7 @@
 	import type { Amount, UnitSystem } from '#lib/amounts.ts';
 	import type { GalleryPhoto, RecipeImages, Section } from '#lib/recipe.ts';
 	import { stepPhotos } from '#lib/steps.ts';
+	import type { CookProgress } from './cook-progress.svelte.ts';
 	import IngredientList from './ingredient-list.svelte';
 	import PhotoRow from './photo-row.svelte';
 	import StepText from './step-text.svelte';
@@ -12,12 +13,13 @@
 		images: RecipeImages;
 		factor: number;
 		system: UnitSystem;
+		progress: CookProgress;
 		/** What to say about a step whose amounts did not change with the rest. */
 		noteFor: (stepIndex: number) => string | undefined;
 		ontimer: (stepIndex: number, time: Amount) => void;
 	}
 
-	let { section, photos, images, factor, system, noteFor, ontimer }: Props = $props();
+	let { section, photos, images, factor, system, progress, noteFor, ontimer }: Props = $props();
 </script>
 
 <section>
@@ -28,7 +30,7 @@
 		class="mt-3 grid gap-8 md:grid-cols-[19rem_1fr] md:gap-10 print:mt-3 print:grid-cols-[14rem_1fr] print:gap-8"
 	>
 		{#if section.ingredients.length}
-			<IngredientList ingredients={section.ingredients} {factor} {system} />
+			<IngredientList ingredients={section.ingredients} {factor} {system} {progress} />
 		{/if}
 		<div class="min-w-0 space-y-8 md:col-start-2 print:col-start-2 print:space-y-4">
 			<PhotoRow {photos} {images} />

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { formatAmount, UnitSystem, type Amount } from '#lib/amounts.ts';
 	import { messages } from '#lib/messages.ts';
@@ -9,6 +9,7 @@
 	import LanguageSwitch from '#lib/features/language/language-switch.svelte';
 	import ThemeToggle from '#lib/features/theme/theme-toggle.svelte';
 	import CookMode from './cook-mode.svelte';
+	import { CookProgress } from './cook-progress.svelte.ts';
 	import { timers, type NewCookTimer } from './cook-timers.svelte.ts';
 	import { RecipeLayout } from './options.ts';
 	import PhotoRow from './photo-row.svelte';
@@ -34,11 +35,9 @@
 	const languages = $derived(['en', ...Object.keys(english.translations ?? {})] as Language[]);
 	const closeHref = $derived(`/recipes/${slug}${linkQuery()}`);
 
-	let servings = $state(untrack(() => recipe.servings));
-	let system = $state<UnitSystem>(UnitSystem.WRITTEN);
-	let cookIndex = $state(0);
-
-	const factor = $derived(servings / recipe.servings);
+	const progress = untrack(() => new CookProgress(slug, recipe.servings));
+	const system = $derived(progress.system);
+	const factor = $derived(progress.servings / recipe.servings);
 	const changed = $derived(factor !== 1 || system !== UnitSystem.WRITTEN);
 	const someStepsStayAsWritten = $derived(
 		changed && english.sections.some((section) => hasPlainAmounts(section.steps))
@@ -51,6 +50,8 @@
 		{ value: RecipeLayout.CHART, label: t.chart },
 		{ value: RecipeLayout.COOK, label: t.cook }
 	]);
+
+	onMount(() => progress.load(recipe.sections.flatMap(({ steps }) => steps).length));
 
 	/** Keeps the language in the address, so a copied link opens in it too. */
 	function linkQuery(view?: RecipeLayout): string {
@@ -77,7 +78,7 @@
 			id: [slug, section.id, step, formatAmount(time)].join('|'),
 			name: section.name,
 			detail: `${t.amount(time)}, ${recipe.title}`,
-			href: `/recipes/${slug}`,
+			href: `/recipes/${slug}${layout === RecipeLayout.COOK ? `?view=${layout}` : ''}`,
 			duration: timerMs(time) ?? 0
 		};
 	}
@@ -89,7 +90,7 @@
 		{images}
 		{factor}
 		{system}
-		bind:index={cookIndex}
+		{progress}
 		{closeHref}
 		{photosOf}
 		{noteFor}
@@ -157,33 +158,57 @@
 			<div
 				class="flex flex-wrap items-center justify-between gap-3 py-6 sm:gap-x-8 sm:gap-y-4 print:hidden"
 			>
-				<RecipeControls bind:servings bind:system />
-				<button
-					type="button"
-					class="grid h-11 w-11 place-items-center rounded-md border border-ink text-ink hover:bg-shade sm:w-auto sm:px-5"
-					aria-label={t.print}
-					onclick={() => print()}
-				>
-					<svg
-						viewBox="0 0 24 24"
-						class="size-5 sm:hidden"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
+				<RecipeControls bind:servings={progress.servings} bind:system={progress.system} />
+				<div class="flex gap-3">
+					{#if progress.started}
+						<button
+							type="button"
+							class="grid h-11 w-11 place-items-center rounded-md border border-ink text-ink hover:bg-shade sm:w-auto sm:px-5"
+							aria-label={t.startOver}
+							onclick={() => progress.startOver()}
+						>
+							<svg
+								viewBox="0 0 24 24"
+								class="size-5 sm:hidden"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<path d="M4 4v6h6M4.5 10A8 8 0 1 1 4 14" />
+							</svg>
+							<span class="hidden sm:inline">{t.startOver}</span>
+						</button>
+					{/if}
+					<button
+						type="button"
+						class="grid h-11 w-11 place-items-center rounded-md border border-ink text-ink hover:bg-shade sm:w-auto sm:px-5"
+						aria-label={t.print}
+						onclick={() => print()}
 					>
-						<path d="M7 9V3h10v6M7 18H4v-9h16v9h-3M7 14h10v7H7z" />
-					</svg>
-					<span class="hidden sm:inline">{t.print}</span>
-				</button>
+						<svg
+							viewBox="0 0 24 24"
+							class="size-5 sm:hidden"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="M7 9V3h10v6M7 18H4v-9h16v9h-3M7 14h10v7H7z" />
+						</svg>
+						<span class="hidden sm:inline">{t.print}</span>
+					</button>
+				</div>
 			</div>
 
 			<dl class="max-w-prose space-y-2 text-lg leading-relaxed print:mt-6 print:text-base">
 				<div class="hidden print:block">
 					<dt class="inline font-bold">{t.makes}</dt>
-					<dd class="inline">{t.servings(servings)}</dd>
+					<dd class="inline">{t.servings(progress.servings)}</dd>
 				</div>
 				{#if recipe.time}
 					<div>
@@ -226,6 +251,7 @@
 							{images}
 							{factor}
 							{system}
+							{progress}
 							noteFor={(stepIndex) => noteFor(section, stepIndex)}
 							ontimer={(stepIndex, time) => timers.start(timerFor(section, stepIndex, time))}
 						/>

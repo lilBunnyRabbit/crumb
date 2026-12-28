@@ -69,6 +69,8 @@ it.each([
 		['28 min', '35 min', '165 °C']
 	],
 	['Bake 28 to 35 min.', 'Peci od 28 do 35 minut.', ['28 min', '35 min']],
+	['Mix for 30 seconds.', 'Mešaj 30 sekund.', ['30 s']],
+	['Roll it 2 inches thick.', 'Razvaljaj na 2 palca debelo.', ['2 in']],
 	['Rest between 1 and 2 hours.', 'Počiva naj med 1 in 2 urama.', ['1 h', '2 h']],
 	[
 		'Heat to 165°C–170°C (330ºF).',

@@ -96,6 +96,8 @@ const PROSE_UNITS: [unit: string, pattern: string][] = [
 	['°F', '[°º˚]? ?F|(?:degrees?|stopinj\\p{L}*) (?:F|Fahrenheit\\p{L}*)'],
 	['mm', 'mm|millimet(?:er|re)s?|milimet\\p{L}*'],
 	['cm', 'cm|centimet\\p{L}*'],
+	['in', 'inch(?:es)?|palc\\p{L}*'],
+	['s', 'secs?|seconds?|sekund\\p{L}*'],
 	['min', 'mins?|minut\\p{L}*'],
 	['h', 'h|hrs?|hours?|ur(?:[aeio]|ah|ama|ami|n\\p{L}*)?']
 ];

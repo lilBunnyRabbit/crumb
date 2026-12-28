@@ -4,11 +4,19 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<meta name="theme-color" content="#e6d7ad" />
+		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
+		<link rel="icon" href="%sveltekit.assets%/icon-192.png" />
+		<link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" />
 		<script>
 			// Runs before the first paint, so the page never flashes in the other theme.
 			document.documentElement.dataset.theme =
 				localStorage.getItem('crumb:theme') ??
 				(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+			// The `--table` colour, which the phone's status bar takes on.
+			if (document.documentElement.dataset.theme === 'dark') {
+				document.querySelector('meta[name="theme-color"]').content = '#17130e';
+			}
 		</script>
 		%sveltekit.head%
 	</head>

@@ -42,6 +42,14 @@ English is the main text. A recipe can carry a Slovenian translation in `transla
 
 Button and label texts, plural forms and unit names are in `src/lib/messages.ts`. To add a language, add it to `src/lib/language.ts`; the type checker then asks for its texts. Add it to `openapi.yaml` too.
 
+## Offline
+
+The site installs as an app: in Chrome from the address bar, on an iPhone with Share > Add to Home Screen. The service worker in `src/service-worker/` saves the app files, the home page and every recipe on it in all languages, with thumbnails. A full photo is saved once it was open. It works in the built site only, not in `bun run dev`.
+
+A page always comes from the network first. The saved copy shows when there is no connection or no answer within three seconds. After each online visit the worker compares recipe revisions from `/offline/recipes.json`, a route for the worker and not part of the public API, and saves again what changed. `/api/` is never saved.
+
+A new version saves everything again under its own name, then removes the old copies. Open pages are not reloaded.
+
 ## Deploy
 
 1. `bunx cf d1 create` a database named `crumb` and put its ID in `cloudflare.config.ts` and in the `db:migrate:local` script in `package.json`.

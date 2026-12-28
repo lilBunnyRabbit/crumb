@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import LanguageSwitch from '#lib/features/language/language-switch.svelte';
 	import RecipeCard from '#lib/features/recipe/recipe-card.svelte';
 	import ThemeToggle from '#lib/features/theme/theme-toggle.svelte';
@@ -8,6 +9,16 @@
 
 	let { data }: PageProps = $props();
 	const t = $derived(messages[data.lang]);
+	const query = $derived(page.url.searchParams.get('q') ?? '');
+	/** The service worker answers a search without a connection with the saved list of all recipes. */
+	const offline = $derived(query !== data.query);
+	const recipes = $derived(
+		offline ? data.recipes.filter(({ title }) => includesText(title, query)) : data.recipes
+	);
+
+	function includesText(text: string, part: string): boolean {
+		return text.toLocaleLowerCase().includes(part.trim().toLocaleLowerCase());
+	}
 </script>
 
 <svelte:head>
@@ -33,7 +44,7 @@
 		<input
 			type="search"
 			name="q"
-			value={data.query}
+			value={query}
 			maxlength="40"
 			aria-label={t.searchRecipes}
 			placeholder={t.searchHint}
@@ -44,14 +55,17 @@
 </header>
 
 <main class="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
-	{#if data.recipes.length}
+	{#if offline}
+		<p class="mb-8 text-lg" role="status">{t.searchingNamesOnly}</p>
+	{/if}
+	{#if recipes.length}
 		<ul class="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-			{#each data.recipes as recipe (recipe.id)}
+			{#each recipes as recipe (recipe.id)}
 				<li><RecipeCard {recipe} /></li>
 			{/each}
 		</ul>
-	{:else if data.query.trim()}
-		<p class="text-lg">{t.noMatches(data.query)}</p>
+	{:else if query.trim()}
+		<p class="text-lg">{t.noMatches(query)}</p>
 	{:else}
 		<p class="text-lg">{t.noRecipes}</p>
 	{/if}

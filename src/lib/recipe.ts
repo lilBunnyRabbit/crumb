@@ -73,6 +73,14 @@ export interface RecipeSummary {
 	imageUrl: string | null;
 }
 
+/** What the service worker needs to keep a recipe for reading offline. */
+export interface SavedRecipe {
+	slug: string;
+	revision: number;
+	/** The cover, when it is a link to another site and not an uploaded image. */
+	outsideCover: string | null;
+}
+
 const RECIPE_FIELDS = [
 	'title',
 	'description',

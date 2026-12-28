@@ -1,7 +1,6 @@
 <script lang="ts">
 	import './layout.css';
 	import { page } from '$app/state';
-	import favicon from '#lib/assets/favicon.svg';
 	import bodyFont from '#lib/assets/fonts/literata-latin-400-normal.woff2';
 	import titleFont from '#lib/assets/fonts/playwrite-hr-latin-400-normal.woff2';
 	import { timers } from '#lib/features/recipe/cook-timers.svelte.ts';
@@ -27,7 +26,6 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
 	{#each [titleFont, bodyFont] as font (font)}
 		<link rel="preload" href={font} as="font" type="font/woff2" crossorigin="anonymous" />
 	{/each}

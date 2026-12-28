@@ -1,13 +1,19 @@
-import { readLanguage } from '#lib/language.ts';
+import { LANGUAGE_COOKIE, LANGUAGE_COOKIE_AGE, readLanguage } from '#lib/language.ts';
 import type { LayoutServerLoad } from './$types';
-
-const COOKIE = 'crumb-lang';
-const YEAR = 365 * 24 * 60 * 60;
 
 export const load: LayoutServerLoad = ({ url, cookies, locals }) => {
 	const chosen = readLanguage(url.searchParams.get('lang'));
-	if (chosen) cookies.set(COOKIE, chosen, { path: '/', maxAge: YEAR });
-	const lang = chosen ?? readLanguage(cookies.get(COOKIE)) ?? 'en';
+	const remembered = chosen ?? readLanguage(cookies.get(LANGUAGE_COOKIE));
+	if (remembered) {
+		// Readable by the service worker, which answers in this language when there is no connection.
+		// Set again on every visit, because a browser may keep one that the worker wrote for a week only.
+		cookies.set(LANGUAGE_COOKIE, remembered, {
+			path: '/',
+			maxAge: LANGUAGE_COOKIE_AGE,
+			httpOnly: false
+		});
+	}
+	const lang = remembered ?? 'en';
 	locals.lang = lang;
 	return { lang };
 };

@@ -9,5 +9,6 @@
 		"prettier.config.js",
 		".cloudflare/types",
 		"cloudflare.config.ts"
-	]
+	],
+	"exclude": ["src/service-worker"]
 }

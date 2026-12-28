@@ -12,7 +12,9 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			adapter: adapter(),
+			// The service worker shows the saved offline page at the address of any other page.
+			paths: { relative: false }
 		})
 	],
 	test: {

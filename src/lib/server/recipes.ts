@@ -7,7 +7,8 @@ import {
 	slugify,
 	uploadedImageId,
 	type Recipe,
-	type RecipeSummary
+	type RecipeSummary,
+	type SavedRecipe
 } from '#lib/recipe.ts';
 import type { Language } from '#lib/language.ts';
 import { RecipeValidationError } from '#lib/validation.ts';
@@ -135,6 +136,19 @@ export async function updateRecipe(
 		.first<RecipeRow>();
 	if (!row) throw new RevisionConflictError();
 	return toStoredRecipe(row);
+}
+
+/** The recipes on the home page, with what tells whether a saved copy is still the latest one. */
+export async function listSavedRecipes(): Promise<SavedRecipe[]> {
+	const { results } = await env.DB.prepare(
+		`SELECT slug, revision, json_extract(recipe_json, '$.imageUrl') AS imageUrl
+		FROM recipes ORDER BY updated_at DESC LIMIT 100`
+	).all<{ slug: string; revision: number; imageUrl: string | null }>();
+	return results.map(({ slug, revision, imageUrl }) => ({
+		slug,
+		revision,
+		outsideCover: uploadedImageId(imageUrl, env.PUBLIC_BASE_URL) ? null : imageUrl
+	}));
 }
 
 /** LIKE ignores case only from A to Z, so both sides get the accented letters of recipe names lowered here. */

@@ -9,6 +9,8 @@
 		const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
 		root.dataset.theme = theme;
 		localStorage.setItem('crumb:theme', theme);
+		const statusBar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!;
+		statusBar.content = getComputedStyle(document.body).backgroundColor;
 	}
 </script>
 

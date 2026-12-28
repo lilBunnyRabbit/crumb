@@ -1,6 +1,6 @@
 import { TRANSLATION_LANGUAGES, type Language, type TranslationLanguage } from './language.ts';
 import type { Recipe, Section } from './recipe.ts';
-import { photoProblem, stepMarkers } from './steps.ts';
+import { photoProblem, proseAmounts, stepMarkers } from './steps.ts';
 import { fail, list, MAX_LENGTH, object, optionalText } from './validation.ts';
 
 export interface SectionTranslation {
@@ -132,7 +132,19 @@ function updateItems<T extends object>(
 	return next;
 }
 
-function checkSteps(translated: (string | null)[], english: string[], path: string): void {
+/** Amounts written in the text, which the page shows as they are, so a different one would be wrong. */
+function amountProblem(translated: string, english: string): string {
+	const expected = proseAmounts(english);
+	const got = proseAmounts(translated);
+	const missing = [...expected.difference(got)].join(', ');
+	const extra = [...got.difference(expected)].join(', ');
+	return [missing && `missing ${missing}`, extra && `not in the English ${extra}`]
+		.filter(Boolean)
+		.join('; ');
+}
+
+function checkSteps(translated: (string | null)[], section: Section, path: string): void {
+	const { name, steps: english } = section;
 	for (const [index, step] of translated.entries()) {
 		if (step === null) continue;
 		const expected = stepMarkers(english[index]).join(' ');
@@ -141,6 +153,13 @@ function checkSteps(translated: (string | null)[], english: string[], path: stri
 			fail(
 				`${path}[${index}]`,
 				`the markers of the English step, ${expected || 'which has none'}, got ${got || 'none'}`
+			);
+		}
+		const amounts = amountProblem(step, english[index]);
+		if (amounts) {
+			fail(
+				`${path}[${index}]`,
+				`the amounts in the text of "${name}", step ${index + 1}, with the same numbers and units: ${amounts}`
 			);
 		}
 		const problem = photoProblem(step);
@@ -193,7 +212,7 @@ function parseTranslation(
 				const english = recipe.sections[sectionIndex];
 				const stepsPath = `${sectionPath}.steps`;
 				const steps = pieces(section.steps, stepsPath, MAX_LENGTH.step, english.steps, old.steps);
-				if (section.steps !== undefined) checkSteps(steps, english.steps, stepsPath);
+				if (section.steps !== undefined) checkSteps(steps, english, stepsPath);
 				return {
 					id: old.id,
 					name: piece(section, 'name', sectionPath, MAX_LENGTH.sectionName, english.name, old.name),

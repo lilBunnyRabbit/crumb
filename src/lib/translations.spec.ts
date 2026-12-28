@@ -219,6 +219,49 @@ describe('a translation edit', () => {
 	});
 });
 
+describe('amounts in the text of a step', () => {
+	const water = parseRecipe(
+		{
+			title: 'Dough',
+			servings: 1,
+			sections: [
+				{ name: 'Yeast', ingredients: [], steps: ['Wait.'] },
+				{
+					name: 'Dough',
+					ingredients: [],
+					steps: ['Mix.', 'Add 300 ml water, cut in two halves and bake 28–35 minutes at 165°C.']
+				}
+			]
+		},
+		SITE
+	);
+	const send = (step: string) =>
+		patchSl({ sections: [{ id: water.sections[1].id, steps: [null, step] }] }, water);
+
+	it('may come in another order and in Slovenian units', () => {
+		const step =
+			'Dodaj 300 mililitrov vode, razreži na dve polovici in peci na 165 °C 28–35 minut.';
+		expect(translateRecipe(send(step), 'sl').sections[1].steps[1]).toBe(step);
+	});
+
+	it.each([
+		[
+			'Dodaj 500 ml vode in peci 28–35 minut na 165 °C.',
+			'missing 300 ml; not in the English 500 ml'
+		],
+		[
+			'Dodaj 300 ml vode in peci 25–35 minut na 165 °C.',
+			'missing 28 min; not in the English 25 min'
+		],
+		['Dodaj 300 ml vode in peci 28–35 minut.', 'missing 165 °C'],
+		['Dodaj 300 ml (250 g) vode in peci 28–35 minut na 165 °C.', 'not in the English 250 g']
+	])('rejects %s', (step, difference) => {
+		expect(() => send(step)).toThrow(
+			`sl.sections[0].steps[1]: expected the amounts in the text of "Dough", step 2, with the same numbers and units: ${difference}`
+		);
+	});
+});
+
 it('places ingredients in the chart by the English, whatever case the translation uses', () => {
 	const shown = translateRecipe(current, 'sl').sections[0];
 	const chart = sectionChart(shown, sponge)!;

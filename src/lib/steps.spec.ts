@@ -4,6 +4,7 @@ import {
 	hasPlainAmounts,
 	parseStep,
 	photoProblem,
+	proseAmounts,
 	stepPhotos,
 	stepText,
 	timerMs
@@ -59,6 +60,40 @@ it.each([
 	`!Tin #2{https://a.example/images/${ID}.webp}`
 ])('finds the broken photo marker %s', (marker) => {
 	expect(photoProblem(`Fold. ${marker}`)).toBe(marker);
+});
+
+it.each([
+	[
+		'Bake for 28–35 minutes at 165°C.',
+		'Peci 28–35 minut na 165 °C.',
+		['28 min', '35 min', '165 °C']
+	],
+	['Bake 28 to 35 min.', 'Peci od 28 do 35 minut.', ['28 min', '35 min']],
+	['Rest between 1 and 2 hours.', 'Počiva naj med 1 in 2 urama.', ['1 h', '2 h']],
+	[
+		'Heat to 165°C–170°C (330ºF).',
+		'Segrej na 165–170 stopinj Celzija (330 °F).',
+		['165 °C', '170 °C', '330 °F']
+	],
+	['Add 1.5 kg and 0.125 l.', 'Dodaj 1,5 kg in 0,125 litra.', ['1.5 kg', '0.125 l']],
+	['Add 1,000 g.', 'Dodaj 1000 gramov.', ['1000 g']],
+	['Add 1 1/2 cups.', 'Dodaj 1½ skodelice.', ['1.5 cup']],
+	[
+		'Add 2 teaspoons, then 3 tbsp.',
+		'Dodaj 2 čajni žlički, nato 3 jedilne žlice.',
+		['2 tsp', '3 tbsp']
+	],
+	[
+		'Line a 20 cm tin with 5-mm strips.',
+		'Obloži 20-centimetrski model s 5 mm trakovi.',
+		['20 cm', '5 mm']
+	],
+	['Start the 8-hour rest.', 'Začni 8-urni počitek.', ['8 h']],
+	['Cut into 2 halves and 12 cupcakes.', 'Razreži na dve polovici in 12 kolačkov.', []],
+	['Heat @cream{80%g} for ~{5%minutes}.', 'Segrevaj @smetano{80%g} ~{5%minutes}.', []]
+])('reads the same amounts from %j and %j', (english, slovenian, expected) => {
+	expect([...proseAmounts(english)].sort()).toEqual([...expected].sort());
+	expect([...proseAmounts(slovenian)].sort()).toEqual([...expected].sort());
 });
 
 it.each([

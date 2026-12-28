@@ -170,7 +170,7 @@ export function formatAmount({ text, unit }: Amount): string {
 	return [text, unit].filter(Boolean).join(' ');
 }
 
-function parseNumber(text: string): number | null {
+export function parseNumber(text: string): number | null {
 	const mixed = /^(?:(\d+)\s+)?(\d+)\s*\/\s*([1-9]\d*)$/.exec(text);
 	if (mixed) return Number(mixed[1] ?? 0) + Number(mixed[2]) / Number(mixed[3]);
 	return /^\d+(?:[.,]\d+)?$/.test(text) ? Number(text.replace(',', '.')) : null;

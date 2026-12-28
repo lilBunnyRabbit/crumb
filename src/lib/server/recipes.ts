@@ -12,6 +12,7 @@ import {
 import type { Language } from '#lib/language.ts';
 import { RecipeValidationError } from '#lib/validation.ts';
 import { getImages, imageLinks } from './images.ts';
+import { containsPattern } from './search.ts';
 
 export interface StoredRecipe {
 	id: string;
@@ -146,10 +147,6 @@ function lowered(sql: string): string {
 
 /** Finds recipes by title in any language or by tag, and names them in `language` where it can. */
 export async function listRecipes(query = '', language: Language = 'en'): Promise<RecipeSummary[]> {
-	const pattern = `%${query
-		.trim()
-		.slice(0, 40)
-		.replace(/[\\%_]/g, '\\$&')}%`;
 	const translated = (field: string) =>
 		`json_extract(recipe_json, '$.translations.' || ?2 || '.${field}')`;
 	const { results } = await env.DB.prepare(
@@ -165,7 +162,7 @@ export async function listRecipes(query = '', language: Language = 'en'): Promis
 		)
 		ORDER BY updated_at DESC LIMIT 100`
 	)
-		.bind(pattern, language)
+		.bind(containsPattern(query), language)
 		.all<RecipeSummary>();
 	return results.map((recipe) => {
 		const coverId = uploadedImageId(recipe.imageUrl, env.PUBLIC_BASE_URL);

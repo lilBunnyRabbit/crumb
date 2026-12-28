@@ -65,7 +65,15 @@ export interface Recipe {
 	translations?: Translations;
 }
 
+/** How many of the searched ingredients a recipe has. */
+export interface TermMatch {
+	found: number;
+	missing: string[];
+}
+
 export interface RecipeSummary {
+	/** Set when the search was for more than one ingredient. */
+	match?: TermMatch;
 	id: string;
 	slug: string;
 	title: string;

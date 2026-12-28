@@ -1,5 +1,6 @@
 import { formatAmount, unitName, type Amount } from './amounts.ts';
 import type { Language } from './language.ts';
+import type { TermMatch } from './recipe.ts';
 import { timeSymbol } from './steps.ts';
 
 const en = {
@@ -8,6 +9,11 @@ const en = {
 	cookbookTitle: 'Crumb cookbook',
 	searchRecipes: 'Search recipes',
 	searchHint: 'Search recipes or ingredients',
+	searchHelp: 'Or list what you have: chicken, leek, cream',
+	ingredientsFound: ({ found, missing }: TermMatch) =>
+		missing.length
+			? `Has ${found} of ${found + missing.length}. Without: ${missing.join(', ')}`
+			: `Has all ${found}`,
 	noMatches: (query: string) => `No recipes match “${query}”.`,
 	noRecipes: 'No recipes yet. Ask ChatGPT to save one with Cookbook.',
 	recipeNotFound: 'Recipe not found',
@@ -154,6 +160,11 @@ const sl: Messages = {
 	cookbookTitle: 'Kuharska knjiga Crumb',
 	searchRecipes: 'Išči po receptih',
 	searchHint: 'Išči recepte ali sestavine',
+	searchHelp: 'Ali naštej, kaj imaš: piščanec, por, smetana',
+	ingredientsFound: ({ found, missing }) =>
+		missing.length
+			? `Ima ${found} od ${found + missing.length}. Brez: ${missing.join(', ')}`
+			: `Ima vse (${found})`,
 	noMatches: (query) => `Ni receptov za »${query}«.`,
 	noRecipes: 'Receptov še ni. Prosi ChatGPT, naj kakšnega shrani z aplikacijo Cookbook.',
 	recipeNotFound: 'Tega recepta ni mogoče najti',

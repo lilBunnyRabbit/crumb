@@ -5,6 +5,7 @@
 	import ThemeToggle from '#lib/features/theme/theme-toggle.svelte';
 	import { LANGUAGES } from '#lib/language.ts';
 	import { messages } from '#lib/messages.ts';
+	import { searchTerms } from '#lib/search-terms.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -13,11 +14,13 @@
 	/** The service worker answers a search without a connection with the saved list of all recipes. */
 	const offline = $derived(query !== data.query);
 	const recipes = $derived(
-		offline ? data.recipes.filter(({ title }) => includesText(title, query)) : data.recipes
+		offline ? data.recipes.filter(({ title }) => isNamed(title)) : data.recipes
 	);
 
-	function includesText(text: string, part: string): boolean {
-		return text.toLocaleLowerCase().includes(part.trim().toLocaleLowerCase());
+	function isNamed(title: string): boolean {
+		const terms = searchTerms(query);
+		const name = title.toLocaleLowerCase();
+		return !terms.length || terms.some((term) => name.includes(term.toLocaleLowerCase()));
 	}
 </script>
 
@@ -45,12 +48,14 @@
 			type="search"
 			name="q"
 			value={query}
-			maxlength="40"
+			maxlength="120"
+			aria-describedby="search-help"
 			aria-label={t.searchRecipes}
 			placeholder={t.searchHint}
 			class="w-full rounded-sm border-b-2 border-margin bg-paper px-4 py-3 text-lg placeholder:text-text placeholder:opacity-75"
 			oninput={(event) => event.currentTarget.form?.requestSubmit()}
 		/>
+		<p id="search-help" class="mt-2">{t.searchHelp}</p>
 	</form>
 </header>
 

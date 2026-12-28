@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { messages } from '#lib/messages.ts';
 	import type { RecipeSummary } from '#lib/recipe.ts';
 	import RecipePhoto from './recipe-photo.svelte';
 
@@ -7,6 +9,7 @@
 	}
 
 	let { recipe }: Props = $props();
+	const t = $derived(messages[page.data.lang]);
 </script>
 
 <a
@@ -20,6 +23,9 @@
 		{recipe.title}
 	</h2>
 	<div class="flex-1 ruled px-6 leading-8">
+		{#if recipe.match}
+			<p class="font-bold">{t.ingredientsFound(recipe.match)}</p>
+		{/if}
 		{#if recipe.description}
 			<p class="line-clamp-4">{recipe.description}</p>
 		{/if}

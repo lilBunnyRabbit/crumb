@@ -1,3 +1,5 @@
+import type { RecipeSummary } from '#lib/recipe.ts';
+
 /** D1 refuses a longer LIKE pattern, counted in bytes. */
 const MAX_PATTERN_BYTES = 50;
 
@@ -13,4 +15,16 @@ export function containsPattern(query: string): string {
 		pattern += escaped;
 	}
 	return `${pattern}%`;
+}
+
+/** Joins the results of one search per term, recipes that match the most terms first. */
+export function rankByTerms(terms: string[], results: RecipeSummary[][]): RecipeSummary[] {
+	const ids = results.map((recipes) => new Set(recipes.map(({ id }) => id)));
+	const recipes = new Map(results.flat().map((recipe) => [recipe.id, recipe]));
+	return [...recipes.values()]
+		.map((recipe) => {
+			const missing = terms.filter((_, index) => !ids[index].has(recipe.id));
+			return { ...recipe, match: { found: terms.length - missing.length, missing } };
+		})
+		.sort((a, b) => b.match.found - a.match.found);
 }

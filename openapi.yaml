@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Crumb recipes
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Creating or editing a recipe publishes it immediately at the returned URL.
 
@@ -173,6 +173,129 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+  /api/v1/images:
+    post:
+      operationId: upload_image
+      summary: Upload a photo or diagram and get its public links
+      description: |
+        Send the raw bytes of one PNG, JPEG or WebP image, not base64 or a form. It is resized and saved as WebP, and
+        anyone with the link can see it right away. Use the returned `url` as a recipe's `imageUrl`.
+        Sending the same bytes again returns the same image.
+      security:
+        - writeToken: []
+      requestBody:
+        required: true
+        description: At most 10 MiB and 25 megapixels, not animated. Content-Type must match the image.
+        content:
+          image/png: {}
+          image/jpeg: {}
+          image/webp: {}
+      responses:
+        '201':
+          description: Image saved and public
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Image' }
+              example: &image
+                id: 09f25166-19a4-4a46-937b-28edcf4e5269
+                url: https://crumb.lilbunnyrabbit.workers.dev/images/09f25166-19a4-4a46-937b-28edcf4e5269.webp
+                thumbnailUrl: https://crumb.lilbunnyrabbit.workers.dev/images/09f25166-19a4-4a46-937b-28edcf4e5269/thumb.webp
+                width: 1536
+                height: 1024
+                bytes: 225992
+                thumbnailBytes: 41550
+                mimeType: image/webp
+        '200':
+          description: These bytes were uploaded before; the existing image is returned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Image' }
+              example: *image
+        '401':
+          description: '`unauthorized`: the write token is missing or wrong'
+          content: &error
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '413':
+          description: '`image_too_large`: over 10 MiB. `too_many_pixels`: over 25 megapixels'
+          content: *error
+        '415':
+          description: |
+            `unsupported_image`: not a PNG, JPEG or WebP, or Content-Type does not match the image. `animated_image`: animated
+          content: *error
+        '422':
+          description: '`empty_image`: no body. `invalid_image`: the image is damaged'
+          content: *error
+        '429':
+          description: '`too_many_uploads`: more than 20 uploads in a minute'
+          content: *error
+        '503':
+          description: |
+            `image_service_unavailable`: nothing was saved, try again later.
+            `image_quota_exceeded`: the monthly image processing quota is used up, retrying this month will not help
+          content: *error
+  /images/{id}.webp:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: get_image
+      summary: Get an uploaded image
+      security: []
+      parameters:
+        - name: If-None-Match
+          in: header
+          schema: { type: string }
+      responses:
+        '200':
+          description: The image, at most 1536 px wide. It never changes, so it can be cached for good.
+          headers:
+            ETag: { schema: { type: string } }
+            Cache-Control: { schema: { type: string } }
+          content:
+            image/webp: {}
+        '304': { description: The copy with this ETag is still current }
+        '404': { $ref: '#/components/responses/Error' }
+    head:
+      operationId: head_image
+      summary: Get an uploaded image, headers only
+      security: []
+      responses:
+        '200': { description: Same headers as GET }
+        '404': { description: No image has this ID }
+  /images/{id}/thumb.webp:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: get_image_thumbnail
+      summary: Get the small version of an uploaded image
+      security: []
+      parameters:
+        - name: If-None-Match
+          in: header
+          schema: { type: string }
+      responses:
+        '200':
+          description: The image, at most 480 px wide. It never changes, so it can be cached for good.
+          headers:
+            ETag: { schema: { type: string } }
+            Cache-Control: { schema: { type: string } }
+          content:
+            image/webp: {}
+        '304': { description: The copy with this ETag is still current }
+        '404': { $ref: '#/components/responses/Error' }
+    head:
+      operationId: head_image_thumbnail
+      summary: Get the small version of an uploaded image, headers only
+      security: []
+      responses:
+        '200': { description: Same headers as GET }
+        '404': { description: No image has this ID }
 components:
   securitySchemes:
     writeToken:
@@ -432,6 +555,19 @@ components:
         revision: { type: integer, minimum: 1 }
         updatedAt: { type: string, format: date-time }
         recipe: { $ref: '#/components/schemas/Recipe' }
+    Image:
+      type: object
+      required: [id, url, thumbnailUrl, width, height, bytes, thumbnailBytes, mimeType]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string, format: uri, description: Permanent public link. }
+        thumbnailUrl:
+          { type: string, format: uri, description: Permanent public link to the small version. }
+        width: { type: integer, minimum: 1, description: Width of the image at `url`. }
+        height: { type: integer, minimum: 1, description: Height of the image at `url`. }
+        bytes: { type: integer, minimum: 1 }
+        thumbnailBytes: { type: integer, minimum: 1 }
+        mimeType: { type: string, const: image/webp }
     Error:
       type: object
       required: [error]

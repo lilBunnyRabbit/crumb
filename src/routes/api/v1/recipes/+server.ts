@@ -11,21 +11,21 @@ export const GET: RequestHandler = async ({ url }) => {
 			recipes: recipes.map(({ id, slug, title }) => ({
 				id,
 				title,
-				url: recipeUrl(slug, url.origin)
+				url: recipeUrl(slug)
 			}))
 		},
 		{ headers: { 'cache-control': 'no-store' } }
 	);
 };
 
-export const POST: RequestHandler = ({ request, url }) =>
+export const POST: RequestHandler = ({ request }) =>
 	handleWrite(request, async (body) => {
 		const key = request.headers.get('idempotency-key');
 		if (!key || key.length > 200) {
 			return apiError(400, 'idempotency_key_required', 'Send an Idempotency-Key header (max 200).');
 		}
 		const { stored, created } = await createRecipe(parseRecipe(body), body, key);
-		return json(recipeResource(stored, url.origin), {
+		return json(recipeResource(stored), {
 			status: created ? 201 : 200,
 			headers: { location: `/api/v1/recipes/${stored.id}` }
 		});

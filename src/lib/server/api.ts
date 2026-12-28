@@ -4,15 +4,15 @@ import { RecipeValidationError } from '#lib/recipe.ts';
 import { IdempotencyConflictError, RevisionConflictError, type StoredRecipe } from './recipes.ts';
 
 export function apiError(status: number, code: string, message: string): Response {
-	return json({ error: { code, message } }, { status });
+	return json({ error: { code, message } }, { status, headers: { 'cache-control': 'no-store' } });
 }
 
-export function recipeUrl(slug: string, origin: string): string {
-	return `${origin}/recipes/${slug}`;
+export function recipeUrl(slug: string): string {
+	return `${env.PUBLIC_BASE_URL}/recipes/${slug}`;
 }
 
-export function recipeResource({ slug, ...stored }: StoredRecipe, origin: string) {
-	return { ...stored, url: recipeUrl(slug, origin) };
+export function recipeResource({ slug, ...stored }: StoredRecipe) {
+	return { ...stored, url: recipeUrl(slug) };
 }
 
 async function digest(value: string): Promise<Uint8Array> {
@@ -26,14 +26,18 @@ async function canWrite(request: Request): Promise<boolean> {
 	return given.reduce((diff, byte, index) => diff | (byte ^ expected[index]), 0) === 0;
 }
 
+export async function requireWriteToken(request: Request): Promise<Response | null> {
+	if (await canWrite(request)) return null;
+	return apiError(401, 'unauthorized', 'A valid recipe write token is required.');
+}
+
 /** Checks the write token, reads the JSON body and turns recipe errors into API responses. */
 export async function handleWrite(
 	request: Request,
 	write: (body: unknown) => Promise<Response>
 ): Promise<Response> {
-	if (!(await canWrite(request))) {
-		return apiError(401, 'unauthorized', 'A valid recipe write token is required.');
-	}
+	const denied = await requireWriteToken(request);
+	if (denied) return denied;
 
 	let body: unknown;
 	try {

@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
 import { RecipeValidationError } from '#lib/recipe.ts';
+import { getImages } from './images.ts';
 import { IdempotencyConflictError, RevisionConflictError, type StoredRecipe } from './recipes.ts';
 
 export function apiError(status: number, code: string, message: string): Response {
@@ -11,8 +12,10 @@ export function recipeUrl(slug: string): string {
 	return `${env.PUBLIC_BASE_URL}/recipes/${slug}`;
 }
 
-export function recipeResource({ slug, ...stored }: StoredRecipe) {
-	return { ...stored, url: recipeUrl(slug) };
+export async function recipeResource({ slug, recipe, ...stored }: StoredRecipe) {
+	const images = await getImages(recipe.gallery.map(({ imageId }) => imageId));
+	const gallery = recipe.gallery.map((photo) => ({ ...photo, ...images[photo.imageId] }));
+	return { ...stored, recipe: { ...recipe, gallery }, url: recipeUrl(slug) };
 }
 
 async function digest(value: string): Promise<Uint8Array> {

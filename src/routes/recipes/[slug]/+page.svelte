@@ -15,5 +15,11 @@
 </svelte:head>
 
 {#key params.slug}
-	<RecipeView recipe={data.recipe} slug={params.slug} layout={readLayout(page.url.searchParams)} />
+	<RecipeView
+		recipe={data.recipe}
+		images={data.images}
+		cover={data.cover}
+		slug={params.slug}
+		layout={readLayout(page.url.searchParams)}
+	/>
 {/key}

@@ -1,10 +1,13 @@
 <script lang="ts">
 	interface Props {
 		src: string | null;
+		alt?: string;
+		width?: number;
+		height?: number;
 		class?: string;
 	}
 
-	let { src, class: className }: Props = $props();
+	let { src, alt = '', width, height, class: className }: Props = $props();
 	let failedSrc = $state<string | null>(null);
 
 	// A server-rendered image can fail before hydration, when no error event is left to hear.
@@ -16,7 +19,9 @@
 {#if src && src !== failedSrc}
 	<img
 		{src}
-		alt=""
+		{alt}
+		{width}
+		{height}
 		referrerpolicy="no-referrer"
 		class={['object-cover', className]}
 		onerror={() => (failedSrc = src)}

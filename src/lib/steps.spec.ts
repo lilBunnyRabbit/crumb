@@ -1,6 +1,15 @@
 import { expect, it } from 'vitest';
 import { parseAmount } from './amounts.ts';
-import { hasPlainAmounts, parseStep, timerMs } from './steps.ts';
+import {
+	hasPlainAmounts,
+	parseStep,
+	photoProblem,
+	stepPhotos,
+	stepText,
+	timerMs
+} from './steps.ts';
+
+const ID = '09f25166-19a4-4a46-937b-28edcf4e5269';
 
 it('splits a step into text, ingredients, tools and times', () => {
 	const parts = parseStep('Heat @whipping cream{80%g} in a #pan{} for ~{2-3%minutes}.');
@@ -19,6 +28,32 @@ it('leaves prose without braces alone', () => {
 	const step = 'Rest ~10 minutes @ room temperature.';
 	expect(parseStep(step)).toEqual([{ kind: 'text', text: step }]);
 });
+
+it.each([
+	[`Fold gently !Smooth, 80 g of dough{${ID}} until smooth.`, 'Fold gently until smooth.'],
+	[`Fold gently !Smooth, 80 g of dough{${ID}}.`, 'Fold gently.'],
+	[`!Smooth, 80 g of dough{${ID}}\nFold gently.`, 'Fold gently.'],
+	[`Careful! Fold it @ last.\n!Smooth, 80 g of dough{${ID}}`, 'Careful! Fold it @ last.']
+])('takes the photo out of the prose in %j', (step, prose) => {
+	expect(stepText(step)).toBe(prose);
+	expect(stepPhotos(step)).toEqual([{ imageId: ID, alt: 'Smooth, 80 g of dough' }]);
+	expect(hasPlainAmounts([step])).toBe(false);
+	expect(photoProblem(step)).toBeNull();
+});
+
+it('does not take an exclamation mark for a photo', () => {
+	const step = 'Careful! Add the @cream{80%g}, wait! Then #pan{}!';
+	expect(stepPhotos(step)).toEqual([]);
+	expect(photoProblem(step)).toBeNull();
+	expect(stepText(step)).toBe('Careful! Add the cream, wait! Then pan!');
+});
+
+it.each([`!{${ID}}`, `! {${ID}}`, '!Dough{photo-1}', '!Dough{}'])(
+	'finds the broken photo marker %s',
+	(marker) => {
+		expect(photoProblem(`Fold. ${marker}`)).toBe(marker);
+	}
+);
 
 it.each([
 	['28-35%minutes', 28 * 60_000],

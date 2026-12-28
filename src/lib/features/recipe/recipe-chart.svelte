@@ -1,23 +1,27 @@
 <script lang="ts">
 	import type { UnitSystem } from '#lib/amounts.ts';
 	import { sectionChart } from '#lib/chart.ts';
-	import type { Section } from '#lib/recipe.ts';
+	import type { GalleryPhoto, RecipeImages, Section } from '#lib/recipe.ts';
 	import { ingredientAmount } from './ingredient-amount.ts';
+	import PhotoRow from './photo-row.svelte';
 	import StepText from './step-text.svelte';
 
 	interface Props {
 		section: Section;
+		photos: GalleryPhoto[];
+		images: RecipeImages;
 		factor: number;
 		system: UnitSystem;
 	}
 
-	let { section, factor, system }: Props = $props();
+	let { section, photos, images, factor, system }: Props = $props();
 	const chart = $derived(sectionChart(section));
 	const looseSteps = $derived(chart ? chart.prep : section.steps);
 </script>
 
 <section>
 	<h2 class="font-display text-xl leading-loose text-balance text-ink">{section.name}</h2>
+	<PhotoRow {photos} {images} class="mt-4 mb-8" />
 	{#if looseSteps.length}
 		<ol class="mt-4 max-w-prose list-decimal space-y-3 pl-5 leading-relaxed">
 			{#each looseSteps as step, index (index)}

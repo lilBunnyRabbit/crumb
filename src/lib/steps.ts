@@ -9,7 +9,27 @@ const KINDS = { '@': 'ingredient', '#': 'tool', '~': 'time' } as const;
 // Unlike Cooklang, the braces are required: a bare @, # or ~ in ordinary prose stays text.
 const MARKER = /([@#~])([^@#~{}\n]*)\{([^{}\n]*)\}/g;
 
-export function parseStep(step: string): StepPart[] {
+export interface StepPhoto {
+	imageId: string;
+	alt: string;
+}
+
+// Only a real image ID makes a photo, so an exclamation mark in ordinary prose stays text.
+const PHOTO = /\s*!([^!{}\n]*[^!{}\s])\{([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})\}/g;
+
+/** The photos of a step, written as `!alt text{imageId}`. */
+export function stepPhotos(step: string): StepPhoto[] {
+	return [...step.matchAll(PHOTO)].map(([, alt, imageId]) => ({ imageId, alt: alt.trim() }));
+}
+
+/** Something in the step that was meant as a photo but has no alt text or a malformed image ID. */
+export function photoProblem(step: string): string | null {
+	return step.replace(PHOTO, '').match(/![^!@#~{}\n]*\{[^{}\n]*\}/)?.[0] ?? null;
+}
+
+/** The step's prose in parts. Photos are left out: they are shown below the text. */
+export function parseStep(stepWithPhotos: string): StepPart[] {
+	const step = stepWithPhotos.replace(PHOTO, '').trim();
 	const parts: StepPart[] = [];
 	let end = 0;
 	for (const match of step.matchAll(MARKER)) {

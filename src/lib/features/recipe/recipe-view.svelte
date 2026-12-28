@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { formatAmount, UnitSystem, type Amount } from '#lib/amounts.ts';
-	import type { Recipe, Section } from '#lib/recipe.ts';
+	import type { Recipe, RecipeImage, RecipeImages, Section } from '#lib/recipe.ts';
 	import { hasPlainAmounts, timerMs } from '#lib/steps.ts';
 	import ThemeToggle from '#lib/features/theme/theme-toggle.svelte';
 	import CookMode from './cook-mode.svelte';
 	import { timers, type NewCookTimer } from './cook-timers.svelte.ts';
 	import { RecipeLayout } from './options.ts';
+	import PhotoRow from './photo-row.svelte';
 	import RecipeChart from './recipe-chart.svelte';
 	import RecipeControls from './recipe-controls.svelte';
 	import RecipePhoto from './recipe-photo.svelte';
@@ -14,11 +15,14 @@
 
 	interface Props {
 		recipe: Recipe;
+		images: RecipeImages;
+		/** Set when the cover is an uploaded image, not an outside link. */
+		cover: RecipeImage | undefined;
 		slug: string;
 		layout: RecipeLayout;
 	}
 
-	let { recipe, slug, layout }: Props = $props();
+	let { recipe, images, cover, slug, layout }: Props = $props();
 
 	let servings = $state(untrack(() => recipe.servings));
 	let system = $state<UnitSystem>(UnitSystem.WRITTEN);
@@ -30,11 +34,17 @@
 			recipe.sections.some((section) => hasPlainAmounts(section.steps))
 	);
 
+	const endPhotos = $derived(photosOf(null));
+
 	const layouts = [
 		{ value: RecipeLayout.PAGE, label: 'Recipe' },
 		{ value: RecipeLayout.CHART, label: 'Chart' },
 		{ value: RecipeLayout.COOK, label: 'Cook' }
 	];
+
+	function photosOf(section: Section | null) {
+		return recipe.gallery.filter(({ sectionId }) => sectionId === (section?.id ?? null));
+	}
 
 	function timerFor(section: Section, step: string, time: Amount): NewCookTimer {
 		return {
@@ -50,6 +60,7 @@
 {#if layout === RecipeLayout.COOK}
 	<CookMode
 		{recipe}
+		{images}
 		{factor}
 		{system}
 		bind:index={cookIndex}
@@ -104,7 +115,10 @@
 					{/if}
 				</div>
 				<RecipePhoto
-					src={recipe.imageUrl}
+					src={cover?.url ?? recipe.imageUrl}
+					alt={recipe.imageAlt ?? ''}
+					width={cover?.width}
+					height={cover?.height}
 					class="aspect-4/3 w-full shrink-0 rounded-sm shadow-card md:w-80 print:w-60"
 				/>
 			</header>
@@ -149,12 +163,16 @@
 			<div class="mt-12 space-y-16 print:mt-8 print:space-y-8">
 				{#each recipe.sections as section (section.id)}
 					{#if layout === RecipeLayout.CHART}
-						<div class="print:hidden"><RecipeChart {section} {factor} {system} /></div>
+						<div class="print:hidden">
+							<RecipeChart {section} photos={photosOf(section)} {images} {factor} {system} />
+						</div>
 					{/if}
 					<!-- Always here, because paper gets the recipe layout whichever one is on screen. -->
 					<div class={{ 'hidden print:block': layout === RecipeLayout.CHART }}>
 						<RecipeSection
 							{section}
+							photos={photosOf(section)}
+							{images}
 							{factor}
 							{system}
 							ontimer={(step, time) => timers.start(timerFor(section, step, time))}
@@ -167,6 +185,12 @@
 						<p class="mt-4 max-w-prose text-lg leading-relaxed whitespace-pre-line print:text-base">
 							{recipe.notes}
 						</p>
+					</section>
+				{/if}
+				{#if endPhotos.length}
+					<section>
+						<h2 class="break-after-avoid font-display text-xl leading-loose text-ink">Photos</h2>
+						<PhotoRow photos={endPhotos} {images} class="mt-4" />
 					</section>
 				{/if}
 			</div>

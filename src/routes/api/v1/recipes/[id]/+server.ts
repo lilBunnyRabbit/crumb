@@ -4,9 +4,9 @@ import { apiError, handleWrite, recipeResource } from '#lib/server/api.ts';
 import { getRecipe, updateRecipe, type StoredRecipe } from '#lib/server/recipes.ts';
 import type { RequestHandler } from './$types';
 
-function respond(stored: StoredRecipe | null): Response {
+async function respond(stored: StoredRecipe | null): Promise<Response> {
 	if (!stored) return apiError(404, 'not_found', 'No recipe has this ID.');
-	return json(recipeResource(stored), { headers: { 'cache-control': 'no-store' } });
+	return json(await recipeResource(stored), { headers: { 'cache-control': 'no-store' } });
 }
 
 export const GET: RequestHandler = async ({ params }) => respond(await getRecipe(params.id));

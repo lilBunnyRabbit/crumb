@@ -3,11 +3,14 @@ import { sectionChart } from './chart.ts';
 import { parseRecipe } from './recipe.ts';
 
 const section = (names: string[], steps: string[]) =>
-	parseRecipe({
-		title: 'Cake',
-		servings: 1,
-		sections: [{ name: 'Sponge', ingredients: names.map((name) => ({ name })), steps }]
-	}).sections[0];
+	parseRecipe(
+		{
+			title: 'Cake',
+			servings: 1,
+			sections: [{ name: 'Sponge', ingredients: names.map((name) => ({ name })), steps }]
+		},
+		'https://crumb.example'
+	).sections[0];
 
 it('puts each ingredient at the first step that names it, with or without markers', () => {
 	const chart = sectionChart(

@@ -1,11 +1,16 @@
 import { env } from 'cloudflare:workers';
 import {
 	applyRecipePatch,
+	imageReferences,
+	parseRecipe,
 	readStoredRecipe,
+	RecipeValidationError,
 	slugify,
+	uploadedImageId,
 	type Recipe,
 	type RecipeSummary
 } from '#lib/recipe.ts';
+import { getImages, imageLinks } from './images.ts';
 
 export interface StoredRecipe {
 	id: string;
@@ -59,11 +64,23 @@ async function hash(body: unknown): Promise<string> {
 	return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).toHex();
 }
 
+async function requireImages(recipe: Recipe): Promise<void> {
+	const references = imageReferences(recipe, env.PUBLIC_BASE_URL);
+	const images = await getImages(references.map(({ imageId }) => imageId));
+	const missing = references.find(({ imageId }) => !Object.hasOwn(images, imageId));
+	if (missing) {
+		throw new RecipeValidationError(
+			`${missing.path}: no uploaded image has the ID "${missing.imageId}"`
+		);
+	}
+}
+
 export async function createRecipe(
-	recipe: Recipe,
 	body: unknown,
 	idempotencyKey: string
 ): Promise<{ stored: StoredRecipe; created: boolean }> {
+	const recipe = parseRecipe(body, env.PUBLIC_BASE_URL);
+	await requireImages(recipe);
 	const id = crypto.randomUUID();
 	const requestHash = await hash(body);
 	const recipeJson = JSON.stringify(recipe);
@@ -106,7 +123,8 @@ export async function updateRecipe(
 	if (!current) return null;
 	if (current.revision !== revision) throw new RevisionConflictError();
 
-	const recipe = applyRecipePatch(current.recipe, patch);
+	const recipe = applyRecipePatch(current.recipe, patch, env.PUBLIC_BASE_URL);
+	await requireImages(recipe);
 	const row = await env.DB.prepare(
 		`UPDATE recipes SET title = ?, recipe_json = ?, updated_at = ?, revision = revision + 1
 		WHERE id = ? AND revision = ? RETURNING *`
@@ -134,5 +152,8 @@ export async function listRecipes(query = ''): Promise<RecipeSummary[]> {
 	)
 		.bind(pattern)
 		.all<RecipeSummary>();
-	return results;
+	return results.map((recipe) => {
+		const coverId = uploadedImageId(recipe.imageUrl, env.PUBLIC_BASE_URL);
+		return coverId ? { ...recipe, imageUrl: imageLinks(coverId).thumbnailUrl } : recipe;
+	});
 }

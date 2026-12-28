@@ -30,6 +30,8 @@ bun run preview --port 5173 --strictPort
 curl -X POST http://localhost:5173/api/v1/images -H "Authorization: Bearer local-dev-token" -H "Content-Type: image/jpeg" --data-binary @cake.jpg
 ```
 
+A recipe shows uploaded photos in three places: the cover (`imageUrl` with the returned `url`), the `gallery` list, and a step, written into its text as `!alt text{imageId}`. A gallery photo with a `sectionId` sits with that section, the others at the end of the page. Saving fails with `422` when an image does not exist.
+
 Locally the photos live in `.cloudflare/state`, apart from the live bucket. The local image simulator ignores the quality settings, so file sizes differ from the live site. Cloudflare's free plan covers 5,000 image versions a month, which is about 2,500 uploads. After that uploads answer `503 image_quota_exceeded` until the next month.
 
 ## Deploy
@@ -42,3 +44,5 @@ Locally the photos live in `.cloudflare/state`, apart from the live bucket. The 
 ## Roll back
 
 Deploy the previous commit. Leave the `images` table and the `crumb-images` bucket alone: older versions ignore them, and the photo links work again once the newer version is back. Until then those links answer 404.
+
+Versions before photos in recipes (API 1.2.0 and older) still show recipes saved by this one, but print photo markers in steps as text, leave out the gallery, and refuse to edit those recipes with `422 unknown field "imageAlt"`. Nothing is lost: it all works again once this version is back.

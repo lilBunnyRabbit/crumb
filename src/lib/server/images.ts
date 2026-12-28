@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import type { RecipeImages } from '#lib/recipe.ts';
 import { apiError } from './api.ts';
 import { imageType, isAnimated, readLimited } from './image-bytes.ts';
 
@@ -61,12 +62,28 @@ function uploadError(error: unknown): unknown {
 	return error;
 }
 
-function imageResource(row: ImageRow) {
+export function imageLinks(id: string) {
 	const url = (path: string) => `${env.PUBLIC_BASE_URL}/images/${path}`;
+	return { url: url(paths.full(id)), thumbnailUrl: url(paths.thumbnail(id)) };
+}
+
+/** The uploaded images with these IDs. IDs that do not exist are left out. */
+export async function getImages(ids: string[]): Promise<RecipeImages> {
+	if (!ids.length) return {};
+	const { results } = await env.DB.prepare(
+		'SELECT id, width, height FROM images WHERE id IN (SELECT value FROM json_each(?))'
+	)
+		.bind(JSON.stringify(ids))
+		.all<Pick<ImageRow, 'id' | 'width' | 'height'>>();
+	return Object.fromEntries(
+		results.map(({ id, width, height }) => [id, { ...imageLinks(id), width, height }])
+	);
+}
+
+function imageResource(row: ImageRow) {
 	return {
 		id: row.id,
-		url: url(paths.full(row.id)),
-		thumbnailUrl: url(paths.thumbnail(row.id)),
+		...imageLinks(row.id),
 		width: row.width,
 		height: row.height,
 		bytes: row.bytes,

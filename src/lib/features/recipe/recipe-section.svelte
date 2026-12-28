@@ -1,17 +1,21 @@
 <script lang="ts">
 	import type { Amount, UnitSystem } from '#lib/amounts.ts';
-	import type { Section } from '#lib/recipe.ts';
+	import type { GalleryPhoto, RecipeImages, Section } from '#lib/recipe.ts';
+	import { stepPhotos } from '#lib/steps.ts';
 	import IngredientList from './ingredient-list.svelte';
+	import PhotoRow from './photo-row.svelte';
 	import StepText from './step-text.svelte';
 
 	interface Props {
 		section: Section;
+		photos: GalleryPhoto[];
+		images: RecipeImages;
 		factor: number;
 		system: UnitSystem;
 		ontimer: (step: string, time: Amount) => void;
 	}
 
-	let { section, factor, system, ontimer }: Props = $props();
+	let { section, photos, images, factor, system, ontimer }: Props = $props();
 </script>
 
 <section>
@@ -24,20 +28,26 @@
 		{#if section.ingredients.length}
 			<IngredientList ingredients={section.ingredients} {factor} {system} />
 		{/if}
-		<ol class="max-w-prose space-y-6 md:col-start-2 print:col-start-2 print:space-y-3">
-			{#each section.steps as step, index (index)}
-				<li class="flex break-inside-avoid gap-5">
-					<span
-						class="w-6 shrink-0 text-right font-display text-lg leading-loose text-ink"
-						aria-hidden="true"
-					>
-						{index + 1}
-					</span>
-					<p class="min-w-0 pt-0.5 text-lg leading-relaxed whitespace-pre-line print:text-base">
-						<StepText {step} {factor} {system} ontimer={(time) => ontimer(step, time)} />
-					</p>
-				</li>
-			{/each}
-		</ol>
+		<div class="min-w-0 space-y-8 md:col-start-2 print:col-start-2 print:space-y-4">
+			<PhotoRow {photos} {images} />
+			<ol class="max-w-prose space-y-6 print:space-y-3">
+				{#each section.steps as step, index (index)}
+					<li class="flex break-inside-avoid gap-5">
+						<span
+							class="w-6 shrink-0 text-right font-display text-lg leading-loose text-ink"
+							aria-hidden="true"
+						>
+							{index + 1}
+						</span>
+						<div class="min-w-0 flex-1">
+							<p class="pt-0.5 text-lg leading-relaxed whitespace-pre-line print:text-base">
+								<StepText {step} {factor} {system} ontimer={(time) => ontimer(step, time)} />
+							</p>
+							<PhotoRow photos={stepPhotos(step)} {images} class="mt-4 mb-2" />
+						</div>
+					</li>
+				{/each}
+			</ol>
+		</div>
 	</div>
 </section>

@@ -1,3 +1,5 @@
+import { photoProblem, stepPhotos } from './steps.ts';
+
 export interface Ingredient {
 	id: string;
 	name: string;
@@ -15,10 +17,34 @@ export interface Section {
 	steps: string[];
 }
 
+export const PHOTO_ROLES = ['gallery', 'instruction'] as const;
+export type PhotoRole = (typeof PHOTO_ROLES)[number];
+
+export interface GalleryPhoto {
+	imageId: string;
+	role: PhotoRole;
+	alt: string;
+	/** Shown with this section; null shows it at the end of the recipe. */
+	sectionId: string | null;
+}
+
+/** What a page needs to show an uploaded image. */
+export interface RecipeImage {
+	url: string;
+	thumbnailUrl: string;
+	width: number;
+	height: number;
+}
+
+/** Uploaded images by ID. */
+export type RecipeImages = Record<string, RecipeImage>;
+
 export interface Recipe {
 	title: string;
 	description: string | null;
 	imageUrl: string | null;
+	imageAlt: string | null;
+	gallery: GalleryPhoto[];
 	servings: number;
 	time: string | null;
 	tags: string[];
@@ -41,6 +67,8 @@ const RECIPE_FIELDS = [
 	'title',
 	'description',
 	'imageUrl',
+	'imageAlt',
+	'gallery',
 	'servings',
 	'time',
 	'tags',
@@ -83,12 +111,65 @@ function list<T>(
 	return value.map((item, index) => parse(item, `${path}[${index}]`));
 }
 
-function imageUrl(value: unknown, path: string): string | null {
+/** The ID in a link to one of our own uploaded images, or null for any other link. */
+export function uploadedImageId(url: string | null, baseUrl: string): string | null {
+	if (!url || !URL.canParse(url)) return null;
+	const { origin, pathname } = new URL(url);
+	if (origin !== new URL(baseUrl).origin) return null;
+	return pathname.match(/^\/images\/([^/]+?)(?:\.webp|\/thumb\.webp)$/)?.[1] ?? null;
+}
+
+function imageUrl(value: unknown, path: string, baseUrl: string): string | null {
 	const url = optionalText(value, path, 2000);
-	if (url !== null && !(URL.canParse(url) && new URL(url).protocol === 'https:')) {
+	if (url === null || uploadedImageId(url, baseUrl)) return url;
+	if (!URL.canParse(url) || new URL(url).protocol !== 'https:') {
 		fail(path, 'an https:// image link or null');
 	}
 	return url;
+}
+
+function galleryPhoto(value: unknown, path: string): GalleryPhoto {
+	// Reads return the last four, so they are accepted back, but never used.
+	const input = object(value, path, [
+		'imageId',
+		'role',
+		'alt',
+		'sectionId',
+		'url',
+		'thumbnailUrl',
+		'width',
+		'height'
+	]);
+	const role = PHOTO_ROLES.find((known) => known === input.role);
+	if (!role) fail(`${path}.role`, PHOTO_ROLES.map((known) => `"${known}"`).join(' or '));
+	return {
+		imageId: text(input.imageId, `${path}.imageId`, 100),
+		role,
+		alt: text(input.alt, `${path}.alt`, 500),
+		sectionId: optionalText(input.sectionId, `${path}.sectionId`, 100)
+	};
+}
+
+function checkGallery(gallery: GalleryPhoto[], sections: Section[], coverId: string | null): void {
+	const used = new Set<string>();
+	for (const [index, { imageId, sectionId }] of gallery.entries()) {
+		const path = `recipe.gallery[${index}]`;
+		if (imageId === coverId) {
+			fail(`${path}.imageId`, 'an image other than the cover; leave the cover out of the gallery');
+		}
+		if (used.has(imageId)) fail(`${path}.imageId`, 'each image only once');
+		used.add(imageId);
+		if (sectionId !== null && !sections.some(({ id }) => id === sectionId)) {
+			fail(`${path}.sectionId`, 'the ID of a section that stays in the recipe, or null');
+		}
+	}
+}
+
+function stepWithPhotos(value: unknown, path: string): string {
+	const step = text(value, path, 2000);
+	const problem = photoProblem(step);
+	if (problem) fail(path, `a photo as !alt text{imageId}, got "${problem}"`);
+	return step;
 }
 
 /** Hands out new IDs, and accepts a given ID once and only if the edited recipe already has it. */
@@ -136,21 +217,31 @@ function section(value: unknown, path: string, ids: IdPool): Section {
 		ingredients: list(input.ingredients, `${path}.ingredients`, 0, (item, itemPath) =>
 			ingredient(item, itemPath, ids)
 		),
-		steps: list(input.steps, `${path}.steps`, 0, (step, stepPath) => text(step, stepPath, 2000))
+		steps: list(input.steps, `${path}.steps`, 0, stepWithPhotos)
 	};
 }
 
-export function parseRecipe(value: unknown, current?: Recipe): Recipe {
+/** `baseUrl` is the site's own origin, which tells uploaded covers from outside links. */
+export function parseRecipe(value: unknown, baseUrl: string, current?: Recipe): Recipe {
 	const input = object(value, 'recipe', RECIPE_FIELDS);
 	const ids = new IdPool(current);
 	const { servings } = input;
 	if (typeof servings !== 'number' || !Number.isInteger(servings) || servings < 1) {
 		fail('recipe.servings', 'a positive whole number');
 	}
+	const cover = imageUrl(input.imageUrl, 'recipe.imageUrl', baseUrl);
+	const imageAlt = optionalText(input.imageAlt, 'recipe.imageAlt', 500);
+	const gallery = list(input.gallery ?? [], 'recipe.gallery', 0, galleryPhoto);
+	const sections = list(input.sections, 'recipe.sections', 1, (item, path) =>
+		section(item, path, ids)
+	);
+	checkGallery(gallery, sections, uploadedImageId(cover, baseUrl));
 	return {
 		title: text(input.title, 'recipe.title', 200),
 		description: optionalText(input.description, 'recipe.description', 1000),
-		imageUrl: imageUrl(input.imageUrl, 'recipe.imageUrl'),
+		imageUrl: cover,
+		imageAlt: cover && imageAlt,
+		gallery,
 		servings,
 		time: optionalText(input.time, 'recipe.time', 60),
 		tags: list(input.tags ?? [], 'recipe.tags', 0, (tag, path) => text(tag, path, 40)),
@@ -158,17 +249,19 @@ export function parseRecipe(value: unknown, current?: Recipe): Recipe {
 			text(item, path, 200)
 		),
 		notes: optionalText(input.notes, 'recipe.notes', 5000),
-		sections: list(input.sections, 'recipe.sections', 1, (item, path) => section(item, path, ids))
+		sections
 	};
 }
 
 /** Fields left out stay as they are; `sectionUpdates` changes the named sections and leaves the rest. */
-export function applyRecipePatch(current: Recipe, value: unknown): Recipe {
+export function applyRecipePatch(current: Recipe, value: unknown, baseUrl: string): Recipe {
 	const { sectionUpdates, ...patch } = object(value, 'recipe', [
 		...RECIPE_FIELDS,
 		'sectionUpdates'
 	]);
-	if (sectionUpdates === undefined) return parseRecipe({ ...current, ...patch }, current);
+	const coverChanges = patch.imageUrl !== undefined && patch.imageUrl !== current.imageUrl;
+	const base = coverChanges ? { ...current, imageAlt: null } : current;
+	if (sectionUpdates === undefined) return parseRecipe({ ...base, ...patch }, baseUrl, current);
 	if (patch.sections !== undefined) {
 		throw new RecipeValidationError('recipe: send either sections or sectionUpdates, not both');
 	}
@@ -183,7 +276,30 @@ export function applyRecipePatch(current: Recipe, value: unknown): Recipe {
 		})
 	);
 	const sections = current.sections.map((section) => ({ ...section, ...updates.get(section.id) }));
-	return parseRecipe({ ...current, ...patch, sections }, current);
+	return parseRecipe({ ...base, ...patch, sections }, baseUrl, current);
+}
+
+/** Every uploaded image a recipe shows, with where it is named for error messages. */
+export function imageReferences(
+	recipe: Recipe,
+	baseUrl: string
+): { path: string; imageId: string }[] {
+	const coverId = uploadedImageId(recipe.imageUrl, baseUrl);
+	return [
+		...(coverId ? [{ path: 'recipe.imageUrl', imageId: coverId }] : []),
+		...recipe.gallery.map(({ imageId }, index) => ({
+			path: `recipe.gallery[${index}].imageId`,
+			imageId
+		})),
+		...recipe.sections.flatMap(({ steps }, section) =>
+			steps.flatMap((step, index) =>
+				stepPhotos(step).map(({ imageId }) => ({
+					path: `recipe.sections[${section}].steps[${index}]`,
+					imageId
+				}))
+			)
+		)
+	];
 }
 
 /** Recipes saved before a field existed do not have it in their JSON. */
@@ -193,6 +309,8 @@ export function readStoredRecipe(json: string): Recipe {
 	return {
 		description: null,
 		imageUrl: null,
+		imageAlt: null,
+		gallery: [],
 		time: null,
 		tags: [],
 		equipment: [],

@@ -1,15 +1,17 @@
 <script lang="ts">
 	import { formatAmount, type Amount, type UnitSystem } from '#lib/amounts.ts';
-	import type { Recipe, Section } from '#lib/recipe.ts';
-	import { parseStep, timerMs } from '#lib/steps.ts';
+	import type { Recipe, RecipeImages, Section } from '#lib/recipe.ts';
+	import { parseStep, stepPhotos, timerMs } from '#lib/steps.ts';
 	import { timers, type NewCookTimer } from './cook-timers.svelte.ts';
 	import ThemeToggle from '#lib/features/theme/theme-toggle.svelte';
 	import IngredientList from './ingredient-list.svelte';
+	import PhotoRow from './photo-row.svelte';
 	import StepText from './step-text.svelte';
 	import TimerBar from './timer-bar.svelte';
 
 	interface Props {
 		recipe: Recipe;
+		images: RecipeImages;
 		factor: number;
 		system: UnitSystem;
 		index: number;
@@ -17,7 +19,15 @@
 		timerFor: (section: Section, step: string, time: Amount) => NewCookTimer;
 	}
 
-	let { recipe, factor, system, index = $bindable(), closeHref, timerFor }: Props = $props();
+	let {
+		recipe,
+		images,
+		factor,
+		system,
+		index = $bindable(),
+		closeHref,
+		timerFor
+	}: Props = $props();
 
 	const steps = $derived(
 		recipe.sections.flatMap((section) => section.steps.map((step) => ({ step, section })))
@@ -106,6 +116,7 @@
 					{/each}
 				</div>
 			{/if}
+			<PhotoRow photos={stepPhotos(current.step)} {images} maxHeight={24} class="mt-8" />
 			{#if current.section.ingredients.length}
 				<details class="mt-12">
 					<summary class="cursor-pointer rounded-lg py-2 text-lg font-bold text-ink">

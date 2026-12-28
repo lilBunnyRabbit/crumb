@@ -134,7 +134,8 @@ async function answerPage(
 
 	const pages = await caches.open(PAGE_CACHE);
 	const lang = await pageLanguage(url);
-	const saved = await pages.match(`${url.pathname}?lang=${lang}`);
+	const path = url.pathname.replace(/(.)\/$/, '$1');
+	const saved = await pages.match(`${path}?lang=${lang}`);
 	if (saved) return saved;
 	return network.catch(async (error) => {
 		// Data that is not saved fails, and then the app opens the page itself, which ends up here.
@@ -150,11 +151,11 @@ async function answerPhoto(event: FetchEvent, url: URL): Promise<Response> {
 	const outside = url.origin !== self.location.origin;
 	const key = outside ? url.href : url.pathname;
 	const saved = await photos.match(key);
-	// An outside address can get another photo, one of ours cannot.
+	// An outside address can get another photo, so that copy is replaced each time. One of ours cannot.
 	if (saved && !outside) return saved;
 	try {
 		const response = await fetch(event.request);
-		if (!saved && (response.ok || response.type === 'opaque')) {
+		if (response.ok || response.type === 'opaque') {
 			event.waitUntil(photos.put(key, response.clone()).catch(() => {}));
 		}
 		return response;

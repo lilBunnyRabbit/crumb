@@ -1,0 +1,67 @@
+import { env } from 'cloudflare:workers';
+import { json } from '@sveltejs/kit';
+import { RecipeValidationError } from '#lib/recipe.ts';
+import { IdempotencyConflictError, RevisionConflictError, type StoredRecipe } from './recipes.ts';
+
+export function apiError(status: number, code: string, message: string): Response {
+	return json({ error: { code, message } }, { status });
+}
+
+export function recipeUrl(slug: string, origin: string): string {
+	return `${origin}/recipes/${slug}`;
+}
+
+export function recipeResource({ slug, ...stored }: StoredRecipe, origin: string) {
+	return { ...stored, url: recipeUrl(slug, origin) };
+}
+
+async function digest(value: string): Promise<Uint8Array> {
+	return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
+}
+
+async function canWrite(request: Request): Promise<boolean> {
+	const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
+	if (!token || !env.RECIPE_WRITE_TOKEN) return false;
+	const [given, expected] = await Promise.all([digest(token), digest(env.RECIPE_WRITE_TOKEN)]);
+	return given.reduce((diff, byte, index) => diff | (byte ^ expected[index]), 0) === 0;
+}
+
+/** Checks the write token, reads the JSON body and turns recipe errors into API responses. */
+export async function handleWrite(
+	request: Request,
+	write: (body: unknown) => Promise<Response>
+): Promise<Response> {
+	if (!(await canWrite(request))) {
+		return apiError(401, 'unauthorized', 'A valid recipe write token is required.');
+	}
+
+	let body: unknown;
+	try {
+		body = await request.json();
+	} catch {
+		return apiError(400, 'invalid_json', 'The request body is not valid JSON.');
+	}
+
+	try {
+		return await write(body);
+	} catch (error) {
+		if (error instanceof RecipeValidationError) {
+			return apiError(422, 'invalid_recipe', error.message);
+		}
+		if (error instanceof IdempotencyConflictError) {
+			return apiError(
+				409,
+				'idempotency_conflict',
+				'This Idempotency-Key was already used with a different recipe.'
+			);
+		}
+		if (error instanceof RevisionConflictError) {
+			return apiError(
+				409,
+				'revision_conflict',
+				'The recipe changed since this revision. Get it again and reapply the edit.'
+			);
+		}
+		throw error;
+	}
+}

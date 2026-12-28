@@ -1,0 +1,140 @@
+import { env } from 'cloudflare:workers';
+import {
+	applyRecipePatch,
+	readStoredRecipe,
+	slugify,
+	type Recipe,
+	type RecipeSummary
+} from '#lib/recipe.ts';
+
+export interface StoredRecipe {
+	id: string;
+	slug: string;
+	revision: number;
+	updatedAt: string;
+	recipe: Recipe;
+}
+
+interface RecipeRow {
+	id: string;
+	slug: string;
+	recipe_json: string;
+	revision: number;
+	updated_at: string;
+	request_hash: string;
+}
+
+export class IdempotencyConflictError extends Error {}
+export class RevisionConflictError extends Error {}
+
+function toStoredRecipe(row: RecipeRow): StoredRecipe {
+	return {
+		id: row.id,
+		slug: row.slug,
+		revision: row.revision,
+		updatedAt: row.updated_at,
+		recipe: readStoredRecipe(row.recipe_json)
+	};
+}
+
+async function findBy(
+	column: 'id' | 'slug' | 'idempotency_key',
+	value: string
+): Promise<RecipeRow | null> {
+	return env.DB.prepare(`SELECT * FROM recipes WHERE ${column} = ?`).bind(value).first<RecipeRow>();
+}
+
+export async function getRecipe(id: string): Promise<StoredRecipe | null> {
+	const row = await findBy('id', id);
+	return row && toStoredRecipe(row);
+}
+
+export async function getRecipeBySlug(slug: string): Promise<StoredRecipe | null> {
+	const row = await findBy('slug', slug);
+	return row && toStoredRecipe(row);
+}
+
+async function hash(body: unknown): Promise<string> {
+	const bytes = new TextEncoder().encode(JSON.stringify(body));
+	return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).toHex();
+}
+
+export async function createRecipe(
+	recipe: Recipe,
+	body: unknown,
+	idempotencyKey: string
+): Promise<{ stored: StoredRecipe; created: boolean }> {
+	const id = crypto.randomUUID();
+	const requestHash = await hash(body);
+	const recipeJson = JSON.stringify(recipe);
+	const baseSlug = slugify(recipe.title);
+
+	// ON CONFLICT covers both the slug and the idempotency key, so a skipped insert is either
+	// a retry (the key exists) or a taken slug (try again with a unique suffix).
+	for (const slug of [baseSlug, `${baseSlug}-${id.slice(0, 8)}`]) {
+		const row = await env.DB.prepare(
+			`INSERT INTO recipes (id, slug, title, recipe_json, updated_at, idempotency_key, request_hash)
+			VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING *`
+		)
+			.bind(
+				id,
+				slug,
+				recipe.title,
+				recipeJson,
+				new Date().toISOString(),
+				idempotencyKey,
+				requestHash
+			)
+			.first<RecipeRow>();
+		if (row) return { stored: toStoredRecipe(row), created: true };
+
+		const existing = await findBy('idempotency_key', idempotencyKey);
+		if (existing) {
+			if (existing.request_hash !== requestHash) throw new IdempotencyConflictError();
+			return { stored: toStoredRecipe(existing), created: false };
+		}
+	}
+	throw new Error('Could not allocate a recipe slug');
+}
+
+export async function updateRecipe(
+	id: string,
+	revision: number,
+	patch: unknown
+): Promise<StoredRecipe | null> {
+	const current = await getRecipe(id);
+	if (!current) return null;
+	if (current.revision !== revision) throw new RevisionConflictError();
+
+	const recipe = applyRecipePatch(current.recipe, patch);
+	const row = await env.DB.prepare(
+		`UPDATE recipes SET title = ?, recipe_json = ?, updated_at = ?, revision = revision + 1
+		WHERE id = ? AND revision = ? RETURNING *`
+	)
+		.bind(recipe.title, JSON.stringify(recipe), new Date().toISOString(), id, revision)
+		.first<RecipeRow>();
+	if (!row) throw new RevisionConflictError();
+	return toStoredRecipe(row);
+}
+
+export async function listRecipes(query = ''): Promise<RecipeSummary[]> {
+	const pattern = `%${query
+		.trim()
+		.slice(0, 40)
+		.replace(/[\\%_]/g, '\\$&')}%`;
+	const { results } = await env.DB.prepare(
+		`SELECT id, slug, title,
+			json_extract(recipe_json, '$.description') AS description,
+			json_extract(recipe_json, '$.imageUrl') AS imageUrl,
+			json_extract(recipe_json, '$.servings') AS servings,
+			json_extract(recipe_json, '$.time') AS time
+		FROM recipes
+		WHERE title LIKE ?1 ESCAPE '\\' OR EXISTS (
+			SELECT 1 FROM json_each(recipe_json, '$.tags') WHERE value LIKE ?1 ESCAPE '\\'
+		)
+		ORDER BY updated_at DESC LIMIT 100`
+	)
+		.bind(pattern)
+		.all<RecipeSummary>();
+	return results;
+}

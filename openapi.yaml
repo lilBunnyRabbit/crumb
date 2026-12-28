@@ -1,0 +1,444 @@
+openapi: 3.1.0
+info:
+  title: Crumb recipes
+  version: 1.1.0
+  description: |
+    Creating or editing a recipe publishes it immediately at the returned URL.
+
+    Steps use Cooklang-style markers so the site can scale servings and convert units. The braces are required:
+    - `@name{amount%unit}` is an ingredient, for example `@whipping cream{80%g}`, `@eggs{2}` or `@butter{}`.
+      Write the amount used in that step, never as plain text next to it.
+    - `=` keeps an amount the same for any number of servings: `@fine salt{=1%pinch}`.
+    - `#name{}` is a tool, for example `#springform tin{}`.
+    - `~{amount%unit}` is a time, for example `~{28-35%minutes}`. Times never scale.
+
+    Every ingredient also goes in the section's `ingredients` list with the total that section uses.
+servers:
+  - url: https://crumb.lilbunnyrabbit.workers.dev
+paths:
+  /api/v1/recipes:
+    get:
+      operationId: search_recipes
+      summary: Find recipes by title or tag
+      security: []
+      parameters:
+        - name: q
+          in: query
+          description: Part of the title or a tag. Leave it out to list the 100 most recently changed recipes.
+          schema: { type: string, maxLength: 40 }
+      responses:
+        '200':
+          description: Matching recipes, most recently changed first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeList' }
+              example:
+                recipes:
+                  - id: 5c4b7a0e-1c53-4a53-9a39-0f3c6a1c2b11
+                    title: Pistachio cake
+                    url: https://crumb.lilbunnyrabbit.workers.dev/recipes/pistachio-cake
+    post:
+      operationId: create_recipe
+      summary: Create and publish a recipe
+      security:
+        - writeToken: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Unique per new recipe. Reuse the same key when retrying the same create.
+          schema: { type: string, minLength: 1, maxLength: 200 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecipeInput' }
+            example:
+              title: Pistachio cake
+              description: A soft pistachio sponge with chocolate ganache.
+              servings: 12
+              time: 2 hours
+              tags: [cake]
+              equipment: [20 cm springform tin]
+              notes: Best on the second day.
+              sections:
+                - name: Ganache
+                  ingredients:
+                    - { name: Cream, quantity: 250, unit: ml, note: 35% fat }
+                    - { name: Fine salt, quantity: 1, unit: pinch, fixed: true }
+                  steps:
+                    - 'Heat the @cream{250%ml} with the @fine salt{=1%pinch} for ~{2-3%minutes}.'
+      responses:
+        '201':
+          description: Recipe published
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoredRecipe' }
+              example: &stored
+                id: 5c4b7a0e-1c53-4a53-9a39-0f3c6a1c2b11
+                url: https://crumb.lilbunnyrabbit.workers.dev/recipes/pistachio-cake
+                revision: 1
+                updatedAt: '2026-12-28T12:00:00.000Z'
+                recipe:
+                  title: Pistachio cake
+                  description: A soft pistachio sponge with chocolate ganache.
+                  imageUrl: null
+                  servings: 12
+                  time: 2 hours
+                  tags: [cake]
+                  equipment: [20 cm springform tin]
+                  notes: Best on the second day.
+                  sections:
+                    - id: 0d1f3b52-7f0e-4c8e-8a5e-6c1a8d9f7e01
+                      name: Ganache
+                      ingredients:
+                        - id: 9a7c2e14-3b6d-4f1a-b2c8-5e0d4f6a8b02
+                          name: Cream
+                          quantity: 250
+                          unit: ml
+                          note: 35% fat
+                          fixed: false
+                        - id: 2e8d5f36-9c1b-4a7e-8d3f-7b6a5c4e3d03
+                          name: Fine salt
+                          quantity: 1
+                          unit: pinch
+                          note: null
+                          fixed: true
+                      steps:
+                        - 'Heat the @cream{250%ml} with the @fine salt{=1%pinch} for ~{2-3%minutes}.'
+        '200':
+          description: This key already created the recipe; the existing one is returned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoredRecipe' }
+              example: *stored
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/recipes/{id}:
+    get:
+      operationId: get_recipe
+      summary: Get the full recipe and its current revision
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The current recipe
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoredRecipe' }
+              example: *stored
+        '404': { $ref: '#/components/responses/Error' }
+    patch:
+      operationId: update_recipe
+      summary: Edit a published recipe
+      description: |
+        Get the recipe first and send its `revision`. Fields you leave out stay unchanged; `null` clears an optional one.
+        To change part of the recipe, send `sectionUpdates` with only the sections that change. A list you send
+        (`ingredients`, `steps`, `sections`, `tags`, `equipment`) replaces the old one, so include the unchanged items with
+        their IDs. When an ingredient amount changes, update its markers in `steps` too.
+        On `409`, get the recipe again and reapply the edit.
+      security:
+        - writeToken: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecipePatch' }
+            example:
+              revision: 1
+              sectionUpdates:
+                - id: 0d1f3b52-7f0e-4c8e-8a5e-6c1a8d9f7e01
+                  steps:
+                    - 'Heat the @cream{250%ml} with the @fine salt{=1%pinch} until it steams.'
+      responses:
+        '200':
+          description: The updated recipe, at the same URL
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoredRecipe' }
+              example: *stored
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    writeToken:
+      type: http
+      scheme: bearer
+  responses:
+    Error:
+      description: The request failed; nothing was saved
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error:
+              code: invalid_recipe
+              message: 'recipe.servings: expected a positive whole number'
+  schemas:
+    IngredientInput:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        quantity:
+          type: [number, 'null']
+          exclusiveMinimum: 0
+          description: Total used in this section. Null when there is no amount.
+        unit: { type: [string, 'null'], minLength: 1, maxLength: 40 }
+        note:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 300
+          description: Preparation or type, such as "finely chopped", kept out of the name.
+        fixed:
+          type: boolean
+          description: True when the amount stays the same for any number of servings.
+    IngredientEdit:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        id: { type: string, description: The current ID. Leave it out only for a new item. }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        quantity:
+          type: [number, 'null']
+          exclusiveMinimum: 0
+          description: Total used in this section. Null when there is no amount.
+        unit: { type: [string, 'null'], minLength: 1, maxLength: 40 }
+        note:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 300
+          description: Preparation or type, such as "finely chopped", kept out of the name.
+        fixed:
+          type: boolean
+          description: True when the amount stays the same for any number of servings.
+    Ingredient:
+      type: object
+      required: [id, name, quantity, unit, note, fixed]
+      properties:
+        id: { type: string }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        quantity:
+          type: [number, 'null']
+          exclusiveMinimum: 0
+          description: Total used in this section. Null when there is no amount.
+        unit: { type: [string, 'null'], minLength: 1, maxLength: 40 }
+        note:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 300
+          description: Preparation or type, such as "finely chopped", kept out of the name.
+        fixed:
+          type: boolean
+          description: True when the amount stays the same for any number of servings.
+    SectionInput:
+      type: object
+      additionalProperties: false
+      required: [name, ingredients, steps]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        ingredients:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/IngredientInput' }
+        steps:
+          type: array
+          maxItems: 100
+          description: Steps in order, with ingredient, tool and time markers.
+          items: { type: string, minLength: 1, maxLength: 2000 }
+    SectionEdit:
+      type: object
+      additionalProperties: false
+      required: [name, ingredients, steps]
+      properties:
+        id: { type: string, description: The current ID. Leave it out only for a new item. }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        ingredients:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/IngredientEdit' }
+        steps:
+          type: array
+          maxItems: 100
+          description: Steps in order, with ingredient, tool and time markers.
+          items: { type: string, minLength: 1, maxLength: 2000 }
+    SectionUpdate:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: { type: string, description: The ID of the section to change. }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        ingredients:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/IngredientEdit' }
+        steps:
+          type: array
+          maxItems: 100
+          description: Steps in order, with ingredient, tool and time markers.
+          items: { type: string, minLength: 1, maxLength: 2000 }
+    Section:
+      type: object
+      required: [id, name, ingredients, steps]
+      properties:
+        id: { type: string }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        ingredients:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/Ingredient' }
+        steps:
+          type: array
+          maxItems: 100
+          description: Steps in order, with ingredient, tool and time markers.
+          items: { type: string, minLength: 1, maxLength: 2000 }
+    RecipeInput:
+      type: object
+      additionalProperties: false
+      required: [title, servings, sections]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 1000
+          description: One or two sentences on what it is.
+        imageUrl:
+          type: [string, 'null']
+          maxLength: 2000
+          description: A permanent public https:// link to a photo. Never a temporary or signed link.
+        servings: { type: integer, minimum: 1 }
+        time:
+          { type: [string, 'null'], minLength: 1, maxLength: 60, description: Such as 45 minutes. }
+        tags:
+          type: array
+          maxItems: 100
+          items: { type: string, minLength: 1, maxLength: 40 }
+        equipment:
+          type: array
+          maxItems: 100
+          items: { type: string, minLength: 1, maxLength: 200 }
+        notes: { type: [string, 'null'], minLength: 1, maxLength: 5000 }
+        sections:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: '#/components/schemas/SectionInput' }
+    RecipePatch:
+      type: object
+      additionalProperties: false
+      required: [revision]
+      properties:
+        revision: { type: integer, minimum: 1, description: The revision you fetched. }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 1000
+          description: One or two sentences on what it is.
+        imageUrl:
+          type: [string, 'null']
+          maxLength: 2000
+          description: A permanent public https:// link to a photo. Never a temporary or signed link.
+        servings: { type: integer, minimum: 1 }
+        time:
+          { type: [string, 'null'], minLength: 1, maxLength: 60, description: Such as 45 minutes. }
+        tags:
+          type: array
+          maxItems: 100
+          items: { type: string, minLength: 1, maxLength: 40 }
+        equipment:
+          type: array
+          maxItems: 100
+          items: { type: string, minLength: 1, maxLength: 200 }
+        notes: { type: [string, 'null'], minLength: 1, maxLength: 5000 }
+        sections:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: Replaces all sections. Use it to add, remove or reorder them; not with sectionUpdates.
+          items: { $ref: '#/components/schemas/SectionEdit' }
+        sectionUpdates:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: Changes only these sections and leaves the others alone.
+          items: { $ref: '#/components/schemas/SectionUpdate' }
+    Recipe:
+      type: object
+      required: [title, description, imageUrl, servings, time, tags, equipment, notes, sections]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 1000
+          description: One or two sentences on what it is.
+        imageUrl:
+          type: [string, 'null']
+          maxLength: 2000
+          description: A permanent public https:// link to a photo. Never a temporary or signed link.
+        servings: { type: integer, minimum: 1 }
+        time:
+          { type: [string, 'null'], minLength: 1, maxLength: 60, description: Such as 45 minutes. }
+        tags:
+          type: array
+          maxItems: 100
+          items: { type: string, minLength: 1, maxLength: 40 }
+        equipment:
+          type: array
+          maxItems: 100
+          items: { type: string, minLength: 1, maxLength: 200 }
+        notes: { type: [string, 'null'], minLength: 1, maxLength: 5000 }
+        sections:
+          type: array
+          items: { $ref: '#/components/schemas/Section' }
+    RecipeList:
+      type: object
+      required: [recipes]
+      properties:
+        recipes:
+          type: array
+          items:
+            type: object
+            required: [id, title, url]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              url: { type: string, format: uri }
+    StoredRecipe:
+      type: object
+      required: [id, url, revision, updatedAt, recipe]
+      properties:
+        id: { type: string }
+        url: { type: string, format: uri }
+        revision: { type: integer, minimum: 1 }
+        updatedAt: { type: string, format: date-time }
+        recipe: { $ref: '#/components/schemas/Recipe' }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }

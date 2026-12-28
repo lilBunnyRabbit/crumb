@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+
+@font-face {
+	font-family: 'Inter';
+	src: url('#lib/assets/fonts/InterVariable.woff2') format('woff2');
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Hack';
+	src: url('#lib/assets/fonts/hack-regular.woff2') format('woff2');
+	font-display: swap;
+}
+
+/* The lilBunnyRabbit palette, same values as webos: brand dark, and brand light for light mode. */
+@theme {
+	--color-*: initial;
+	--color-page: light-dark(oklch(0.949 0.0259 86.47), oklch(0.187 0.0171 230.47));
+	--color-surface: light-dark(oklch(0.983 0.0086 86.47), oklch(0.255 0.0233 230.47));
+	--color-raised: light-dark(oklch(1 0 0), oklch(0.357 0.0326 230.47));
+	--color-line: light-dark(oklch(0.8907 0.0566 86.47), oklch(0.323 0.0295 230.47));
+	--color-foreground: light-dark(oklch(0.3982 0.0233 266.47), oklch(0.745 0.0078 50.47));
+	--color-heading: light-dark(oklch(0.3982 0.0233 266.47), oklch(0.949 0.0939 122.47));
+	--color-ingredient: light-dark(oklch(0.4743 0.0778 50.47), oklch(0.745 0.0699 122.47));
+	--color-tool: light-dark(oklch(0.4743 0.0519 190), oklch(0.745 0.0466 302.47));
+	--color-time: light-dark(oklch(0.4743 0.1037 338.47), oklch(0.745 0.0932 50.47));
+
+	--font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'Hack', ui-monospace, monospace;
+}
+
+@layer base {
+	html {
+		color-scheme: light dark;
+	}
+
+	body {
+		@apply bg-page font-sans text-foreground antialiased;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--color-heading);
+		outline-offset: 2px;
+	}
+}

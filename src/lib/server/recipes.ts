@@ -136,10 +136,10 @@ export async function updateRecipe(
 	return toStoredRecipe(row);
 }
 
-/** LIKE ignores case only from A to Z, so both sides of it get the letters of the region lowered here. */
+/** LIKE ignores case only from A to Z, so both sides get the accented letters of recipe names lowered here. */
 function lowered(sql: string): string {
-	return ['Čč', 'Šš', 'Žž', 'Ćć', 'Đđ'].reduce(
-		(inner, [upper, lower]) => `replace(${inner}, '${upper}', '${lower}')`,
+	return [...'ČčŠšŽžĆćĐđÉéÈèÊêÀàÂâÇçÄäÖöÜüÑñ'.matchAll(/../gu)].reduce(
+		(inner, [[upper, lower]]) => `replace(${inner}, '${upper}', '${lower}')`,
 		sql
 	);
 }

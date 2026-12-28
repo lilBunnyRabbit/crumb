@@ -231,6 +231,24 @@
 						<PhotoRow photos={endPhotos} {images} class="mt-4" />
 					</section>
 				{/if}
+				{#if recipe.tags.length}
+					<section class="print:hidden">
+						<h2 class="font-display text-xl leading-loose text-ink">{t.tags}</h2>
+						<!-- Tags are only in English. -->
+						<ul class="mt-4 flex flex-wrap gap-2" lang="en">
+							{#each recipe.tags as tag, index (index)}
+								<li>
+									<a
+										href="/?{new URLSearchParams({ q: tag })}"
+										class="grid h-11 place-items-center rounded-md bg-shade px-4 hover:bg-rule"
+									>
+										{tag}
+									</a>
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/if}
 			</div>
 		</main>
 	</div>

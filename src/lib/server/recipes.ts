@@ -159,26 +159,31 @@ function lowered(sql: string): string {
 	);
 }
 
-/** Finds recipes by title in any language or by tag, and names them in `language` where it can. */
+/** Finds recipes by title or ingredient in any language, or by tag, title matches first, and names them in `language` where it can. */
 export async function listRecipes(query = '', language: Language = 'en'): Promise<RecipeSummary[]> {
 	const translated = (field: string) =>
 		`json_extract(recipe_json, '$.translations.' || ?2 || '.${field}')`;
+	const matches = (sql: string) => `${lowered(sql)} LIKE ${lowered('?1')} ESCAPE '\\'`;
 	const { results } = await env.DB.prepare(
 		`SELECT id, slug, coalesce(${translated('title')}, title) AS title,
 			coalesce(${translated('description')}, json_extract(recipe_json, '$.description')) AS description,
-			json_extract(recipe_json, '$.imageUrl') AS imageUrl
+			json_extract(recipe_json, '$.imageUrl') AS imageUrl,
+			${matches('title')} OR EXISTS (
+				SELECT 1 FROM json_each(recipe_json, '$.translations')
+				WHERE ${matches("json_extract(value, '$.title')")}
+			) AS titleMatches
 		FROM recipes
-		WHERE ${lowered('title')} LIKE ${lowered('?1')} ESCAPE '\\' OR EXISTS (
-			SELECT 1 FROM json_each(recipe_json, '$.tags') WHERE ${lowered('value')} LIKE ${lowered('?1')} ESCAPE '\\'
+		WHERE titleMatches OR EXISTS (
+			SELECT 1 FROM json_each(recipe_json, '$.tags') WHERE ${matches('value')}
 		) OR EXISTS (
-			SELECT 1 FROM json_each(recipe_json, '$.translations')
-			WHERE ${lowered("json_extract(value, '$.title')")} LIKE ${lowered('?1')} ESCAPE '\\'
+			SELECT 1 FROM json_tree(recipe_json)
+			WHERE key = 'name' AND path LIKE '%.ingredients[%' AND ${matches('value')}
 		)
-		ORDER BY updated_at DESC LIMIT 100`
+		ORDER BY titleMatches DESC, updated_at DESC LIMIT 100`
 	)
 		.bind(containsPattern(query), language)
-		.all<RecipeSummary>();
-	return results.map((recipe) => {
+		.all<RecipeSummary & { titleMatches: number }>();
+	return results.map(({ titleMatches: _, ...recipe }) => {
 		const coverId = uploadedImageId(recipe.imageUrl, env.PUBLIC_BASE_URL);
 		return coverId ? { ...recipe, imageUrl: imageLinks(coverId).thumbnailUrl } : recipe;
 	});

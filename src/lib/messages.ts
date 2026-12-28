@@ -7,7 +7,7 @@ const en = {
 
 	cookbookTitle: 'Crumb cookbook',
 	searchRecipes: 'Search recipes',
-	searchHint: 'Search by name or tag',
+	searchHint: 'Search recipes or ingredients',
 	noMatches: (query: string) => `No recipes match “${query}”.`,
 	noRecipes: 'No recipes yet. Ask ChatGPT to save one with Cookbook.',
 	recipeNotFound: 'Recipe not found',
@@ -29,6 +29,7 @@ const en = {
 	equipment: 'You’ll need',
 	notes: 'Notes',
 	photos: 'Photos',
+	tags: 'Tags',
 	openPhoto: 'Open full size',
 	chartOf: (section: string) => `${section} chart`,
 	someAmountsStay: (servings: number) =>
@@ -138,7 +139,7 @@ const sl: Messages = {
 
 	cookbookTitle: 'Kuharska knjiga Crumb',
 	searchRecipes: 'Išči po receptih',
-	searchHint: 'Išči po imenu ali oznaki',
+	searchHint: 'Išči recepte ali sestavine',
 	noMatches: (query) => `Ni receptov za »${query}«.`,
 	noRecipes: 'Receptov še ni. Prosi ChatGPT, naj kakšnega shrani z aplikacijo Cookbook.',
 	recipeNotFound: 'Tega recepta ni mogoče najti',
@@ -160,6 +161,7 @@ const sl: Messages = {
 	equipment: 'Pripomočki:',
 	notes: 'Opombe',
 	photos: 'Fotografije',
+	tags: 'Oznake',
 	openPhoto: 'Odpri v polni velikosti',
 	chartOf: (section) => `Tabela: ${section}`,
 	someAmountsStay: (count) =>

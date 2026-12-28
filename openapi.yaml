@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Crumb recipes
-  version: 1.4.0
+  version: 1.4.1
   description: |
     Creating or editing a recipe publishes it immediately at the returned URL.
 
@@ -34,16 +34,16 @@ paths:
   /api/v1/recipes:
     get:
       operationId: search_recipes
-      summary: Find recipes by title, in any language, or by tag
+      summary: Find recipes by title or ingredient, in any language, or by tag
       security: []
       parameters:
         - name: q
           in: query
-          description: Part of the title in any language, or a tag. Leave it out to list the 100 most recently changed recipes.
+          description: Part of the title or of an ingredient name in any language, or a tag. Leave it out to list the 100 most recently changed recipes.
           schema: { type: string, maxLength: 40 }
       responses:
         '200':
-          description: Matching recipes, most recently changed first
+          description: Matching recipes, title matches first, then the most recently changed
           content:
             application/json:
               schema: { $ref: '#/components/schemas/RecipeList' }

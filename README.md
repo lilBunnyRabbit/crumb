@@ -44,6 +44,14 @@ English is the main text. A recipe can carry a Slovenian translation in `transla
 
 Button and label texts, plural forms and unit names are in `src/lib/messages.ts`. To add a language, add it to `src/lib/language.ts`; the type checker then asks for its texts. Add it to `openapi.yaml` too.
 
+## Cooking notes
+
+The owner logs in at `/login` with `OWNER_PASSWORD` and can then rate recipes and write notes. There are no accounts. The login is a signed, `HttpOnly` cookie that lasts a year; a new password logs every device out.
+
+Notes are private, so they are never part of a page, which the service worker would save. The browser gets them from `/api/v1/notes`, keeps a copy in `localStorage` and sends what was written offline once there is a connection. When two devices change the same note, the last one sent wins.
+
+`NOTES_READ_TOKEN` lets an assistant read the notes and nothing else.
+
 ## Offline
 
 The site installs as an app: in Chrome from the address bar, on an iPhone with Share > Add to Home Screen. The service worker in `src/service-worker/` saves the app files, the home page and every recipe on it in all languages, with thumbnails. A full photo is saved once it was open. It works in the built site only, not in `bun run dev`.
@@ -57,7 +65,7 @@ A new version saves everything again under its own name, then removes the old co
 1. `bunx cf d1 create` a database named `crumb` and put its ID in `cloudflare.config.ts` and in the `db:migrate:local` script in `package.json`.
 2. `bunx cf d1 migrations apply <database-id>` runs against the remote database.
 3. `bunx cf r2 buckets create --name crumb-images`. Keep public access off: the Worker serves the photos. Image transformations must be available on the account; nothing else needs setup.
-4. `bun run build`, then `bunx cf deploy --secrets-file <file>` with a long random `RECIPE_WRITE_TOKEN` in that file. Replacing the token revokes the old one.
+4. `bun run build`, then `bunx cf deploy --secrets-file <file>` with long random values for `RECIPE_WRITE_TOKEN`, `OWNER_PASSWORD` and `NOTES_READ_TOKEN` in that file. Replacing one revokes the old one.
 
 ## Roll back
 

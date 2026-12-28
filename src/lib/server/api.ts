@@ -4,6 +4,7 @@ import { missingTranslations } from '#lib/translations.ts';
 import { RecipeValidationError } from '#lib/validation.ts';
 import { getImages } from './images.ts';
 import { IdempotencyConflictError, RevisionConflictError, type StoredRecipe } from './recipes.ts';
+import { isSame } from './session.ts';
 
 export function apiError(status: number, code: string, message: string): Response {
 	return json({ error: { code, message } }, { status, headers: { 'cache-control': 'no-store' } });
@@ -24,15 +25,14 @@ export async function recipeResource({ slug, recipe, ...stored }: StoredRecipe) 
 	};
 }
 
-async function digest(value: string): Promise<Uint8Array> {
-	return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
+export function bearerToken(request: Request): string | undefined {
+	return request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
 }
 
 async function canWrite(request: Request): Promise<boolean> {
-	const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
+	const token = bearerToken(request);
 	if (!token || !env.RECIPE_WRITE_TOKEN) return false;
-	const [given, expected] = await Promise.all([digest(token), digest(env.RECIPE_WRITE_TOKEN)]);
-	return given.reduce((diff, byte, index) => diff | (byte ^ expected[index]), 0) === 0;
+	return isSame(token, env.RECIPE_WRITE_TOKEN);
 }
 
 export async function requireWriteToken(request: Request): Promise<Response | null> {

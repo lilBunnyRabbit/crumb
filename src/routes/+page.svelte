@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import LanguageSwitch from '#lib/features/language/language-switch.svelte';
+	import { cookingNotes } from '#lib/features/notes/cooking-notes.svelte.ts';
 	import RecipeCard from '#lib/features/recipe/recipe-card.svelte';
 	import ThemeToggle from '#lib/features/theme/theme-toggle.svelte';
 	import { LANGUAGES } from '#lib/language.ts';
@@ -75,3 +76,12 @@
 		<p class="text-lg">{t.noRecipes}</p>
 	{/if}
 </main>
+
+<footer class="mx-auto max-w-6xl px-3 pb-6 sm:px-6">
+	<a
+		href="/login"
+		class="inline-grid h-11 place-items-center px-2 underline decoration-margin underline-offset-4 hover:text-ink"
+	>
+		{cookingNotes.loggedIn && !cookingNotes.expired ? t.logOut : t.logIn}
+	</a>
+</footer>

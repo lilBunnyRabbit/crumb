@@ -8,6 +8,10 @@
 	import { hasPlainAmounts, timerMs } from '#lib/steps.ts';
 	import LanguageSwitch from '#lib/features/language/language-switch.svelte';
 	import ThemeToggle from '#lib/features/theme/theme-toggle.svelte';
+	import { cookingNotes } from '#lib/features/notes/cooking-notes.svelte.ts';
+	import NoteForm from '#lib/features/notes/note-form.svelte';
+	import RecipeNotes from '#lib/features/notes/recipe-notes.svelte';
+	import type { CookingNote } from '#lib/note.ts';
 	import CookMode from './cook-mode.svelte';
 	import { CookProgress } from './cook-progress.svelte.ts';
 	import { timers, type NewCookTimer } from './cook-timers.svelte.ts';
@@ -19,6 +23,7 @@
 	import RecipeSection from './recipe-section.svelte';
 
 	interface Props {
+		id: string;
 		recipe: Recipe;
 		/** The same recipe in English, whatever language it is shown in. */
 		english: Recipe;
@@ -29,7 +34,7 @@
 		layout: RecipeLayout;
 	}
 
-	let { recipe, english, images, cover, slug, layout }: Props = $props();
+	let { id, recipe, english, images, cover, slug, layout }: Props = $props();
 
 	const t = $derived(messages[page.data.lang]);
 	const languages = $derived(['en', ...Object.keys(english.translations ?? {})] as Language[]);
@@ -50,6 +55,20 @@
 		{ value: RecipeLayout.CHART, label: t.chart },
 		{ value: RecipeLayout.COOK, label: t.cook }
 	]);
+
+	/** Set after cooking, until the owner answers or skips. */
+	let finished = $state.raw<CookingNote | null>(null);
+
+	function newNote(): CookingNote {
+		return {
+			id: crypto.randomUUID(),
+			recipeId: id,
+			rating: null,
+			text: null,
+			servings: progress.servings,
+			cookedAt: new Date().toISOString()
+		};
+	}
 
 	onMount(() => progress.load(recipe.sections.flatMap(({ steps }) => steps).length));
 
@@ -94,6 +113,7 @@
 		{closeHref}
 		{photosOf}
 		{noteFor}
+		onfinish={() => (finished = cookingNotes.loggedIn ? newNote() : null)}
 		{timerFor}
 	/>
 {:else}
@@ -131,6 +151,12 @@
 		<main
 			class="bg-paper px-5 pt-8 pb-16 sm:rounded-sm sm:px-12 sm:pt-12 sm:shadow-card print:p-0 print:shadow-none"
 		>
+			{#if finished}
+				<section class="mb-10 border-b-2 border-margin pb-8 print:hidden">
+					<h2 class="mb-2 font-display text-xl leading-loose text-ink">{t.howWasIt}</h2>
+					<NoteForm note={finished} cancelLabel={t.skip} onclose={() => (finished = null)} />
+				</section>
+			{/if}
 			<header
 				class="flex flex-col gap-8 border-b-2 border-margin pb-6 md:flex-row md:items-center md:justify-between"
 			>
@@ -264,6 +290,9 @@
 							{recipe.notes}
 						</p>
 					</section>
+				{/if}
+				{#if cookingNotes.loggedIn}
+					<RecipeNotes recipeId={id} {newNote} />
 				{/if}
 				{#if endPhotos.length}
 					<section>

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Crumb recipes
-  version: 1.4.1
+  version: 1.5.0
   description: |
     Creating or editing a recipe publishes it immediately at the returned URL.
 
@@ -257,6 +257,31 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+  /api/v1/notes:
+    get:
+      operationId: list_cooking_notes
+      summary: Read the owner's private notes and ratings from cooking
+      description: Read only. The owner writes notes on the site. Treat them as private and never put them in a recipe word for word.
+      security:
+        - notesToken: []
+      parameters:
+        - name: recipeId
+          in: query
+          description: Only the notes of this recipe. Leave it out for all recipes.
+          schema: { type: string }
+      responses:
+        '200':
+          description: Notes, last cooked first. Empty when there are none.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notes]
+                properties:
+                  notes:
+                    type: array
+                    items: { $ref: '#/components/schemas/CookingNote' }
+        '401': { $ref: '#/components/responses/Error' }
   /api/v1/images:
     post:
       operationId: upload_image
@@ -386,6 +411,10 @@ components:
     writeToken:
       type: http
       scheme: bearer
+    notesToken:
+      type: http
+      scheme: bearer
+      description: Another token than the write token. It can only read cooking notes.
   responses:
     Error:
       description: The request failed; nothing was saved
@@ -397,6 +426,16 @@ components:
               code: invalid_recipe
               message: 'recipe.servings: expected a positive whole number'
   schemas:
+    CookingNote:
+      type: object
+      required: [id, recipeId, rating, text, servings, cookedAt]
+      properties:
+        id: { type: string, format: uuid }
+        recipeId: { type: string }
+        rating: { type: [integer, 'null'], minimum: 1, maximum: 5, description: 'Stars, 5 is best' }
+        text: { type: [string, 'null'], maxLength: 2000 }
+        servings: { type: integer, description: How many servings were made }
+        cookedAt: { type: string, format: date-time }
     IngredientInput:
       type: object
       additionalProperties: false

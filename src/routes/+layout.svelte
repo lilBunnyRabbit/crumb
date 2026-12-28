@@ -1,8 +1,10 @@
 <script lang="ts">
 	import './layout.css';
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import bodyFont from '#lib/assets/fonts/literata-latin-400-normal.woff2';
 	import titleFont from '#lib/assets/fonts/playwrite-hr-latin-400-normal.woff2';
+	import { cookingNotes } from '#lib/features/notes/cooking-notes.svelte.ts';
 	import { timers } from '#lib/features/recipe/cook-timers.svelte.ts';
 	import { readLayout, RecipeLayout } from '#lib/features/recipe/options.ts';
 	import TimerBar from '#lib/features/recipe/timer-bar.svelte';
@@ -16,7 +18,10 @@
 		document.documentElement.lang = page.data.lang;
 	});
 
-	$effect(() => timers.load());
+	onMount(() => {
+		timers.load();
+		cookingNotes.load();
+	});
 
 	$effect(() => {
 		if (!timers.list.length) return;
@@ -31,7 +36,14 @@
 	{/each}
 </svelte:head>
 
-<svelte:window onstorage={(event) => timers.onstorage(event)} onclick={() => timers.allowSound()} />
+<svelte:window
+	onstorage={(event) => {
+		timers.onstorage(event);
+		cookingNotes.onstorage(event);
+	}}
+	ononline={() => void cookingNotes.sync()}
+	onclick={() => timers.allowSound()}
+/>
 
 {@render children()}
 {#if !cooking}

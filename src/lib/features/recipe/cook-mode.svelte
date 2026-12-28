@@ -21,11 +21,22 @@
 		closeHref: string;
 		photosOf: (section: Section) => GalleryPhoto[];
 		noteFor: (section: Section, stepIndex: number) => string | undefined;
+		onfinish: () => void;
 		timerFor: (section: Section, stepIndex: number, time: Amount) => NewCookTimer;
 	}
 
-	let { recipe, images, factor, system, progress, closeHref, photosOf, noteFor, timerFor }: Props =
-		$props();
+	let {
+		recipe,
+		images,
+		factor,
+		system,
+		progress,
+		closeHref,
+		photosOf,
+		noteFor,
+		onfinish,
+		timerFor
+	}: Props = $props();
 
 	const t = $derived(messages[page.data.lang]);
 	const index = $derived(progress.step);
@@ -195,6 +206,7 @@
 					href={closeHref}
 					data-sveltekit-replacestate
 					class="{turn} grid place-items-center bg-ink text-paper hover:opacity-90"
+					onclick={onfinish}
 				>
 					{t.finish}
 				</a>

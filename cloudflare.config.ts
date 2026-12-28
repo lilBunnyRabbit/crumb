@@ -14,7 +14,10 @@ export default defineConfig(({ mode }) => ({
 					? 'http://localhost:5173'
 					: 'https://crumb.lilbunnyrabbit.workers.dev'
 			),
-			RECIPE_WRITE_TOKEN: bindings.secret()
+			LOGIN_LIMIT: bindings.rateLimit({ namespace: '1002', simple: { limit: 10, period: 60 } }),
+			RECIPE_WRITE_TOKEN: bindings.secret(),
+			OWNER_PASSWORD: bindings.secret(),
+			NOTES_READ_TOKEN: bindings.secret()
 		}
 	}
 }));

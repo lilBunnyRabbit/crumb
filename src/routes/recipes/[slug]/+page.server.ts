@@ -17,5 +17,5 @@ export const load: PageServerLoad = async ({ params, parent, locals }) => {
 	const coverId = uploadedImageId(recipe.imageUrl, env.PUBLIC_BASE_URL);
 	const lang: Language = chosen !== 'en' && recipe.translations?.[chosen] ? chosen : 'en';
 	locals.lang = lang;
-	return { lang, recipe, images, cover: coverId ? images[coverId] : undefined };
+	return { lang, id: stored.id, recipe, images, cover: coverId ? images[coverId] : undefined };
 };

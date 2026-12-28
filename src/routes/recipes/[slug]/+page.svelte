@@ -19,6 +19,7 @@
 {#key params.slug}
 	<RecipeView
 		{recipe}
+		id={data.id}
 		english={data.recipe}
 		images={data.images}
 		cover={data.cover}

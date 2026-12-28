@@ -78,7 +78,37 @@ const en = {
 	resume: 'Resume',
 	addMinute: '+1 min',
 	stop: 'Stop',
-	cancel: 'Cancel'
+	cancel: 'Cancel',
+
+	myNotes: 'My cooking notes',
+	onlyYouSee: 'Only you see these.',
+	addNote: 'Add a note',
+	howWasIt: 'How did it turn out?',
+	rating: 'Rating',
+	stars: (count: number) => `${count} ${count === 1 ? 'star' : 'stars'}`,
+	clearRating: 'Clear',
+	noteText: 'Note',
+	noteHint: 'What would you change next time?',
+	saveNote: 'Save note',
+	skip: 'Skip',
+	edit: 'Edit',
+	delete: 'Delete',
+	deleteNoteQuestion: 'Delete this note?',
+	notSentYet: 'Only on this device so far',
+	noteNotSaved: 'This device could not save the note. Copy the text and try again.',
+
+	logIn: 'Log in',
+	logOut: 'Log out',
+	loggedIn: 'You are logged in',
+	loginHelp: 'For the owner of this cookbook, to keep private cooking notes.',
+	loggedInHelp:
+		'You can rate recipes and write notes. Logging out removes them from this device only.',
+	password: 'Password',
+	wrongPassword: 'That password is wrong.',
+	tooManyTries: 'Too many tries. Wait a minute and try again.',
+	loginFailed: 'Crumb can’t be reached. Try again in a moment.',
+	logoutFailed: 'Crumb can’t be reached or a note is not sent yet, so you are still logged in.',
+	loginRanOut: 'Your login ran out. New notes stay on this device until you log in again.'
 };
 
 export type Messages = typeof en;
@@ -228,7 +258,36 @@ const sl: Messages = {
 	resume: 'Nadaljuj',
 	addMinute: '+1 min',
 	stop: 'Izklopi',
-	cancel: 'Prekliči'
+	cancel: 'Prekliči',
+
+	myNotes: 'Moji zapiski',
+	onlyYouSee: 'Vidiš jih samo ti.',
+	addNote: 'Dodaj zapisek',
+	howWasIt: 'Kako je uspelo?',
+	rating: 'Ocena',
+	stars: (count) => `${count} ${plural(count, 'zvezdica', 'zvezdici', 'zvezdice', 'zvezdic')}`,
+	clearRating: 'Počisti',
+	noteText: 'Zapisek',
+	noteHint: 'Kaj naj bo naslednjič drugače?',
+	saveNote: 'Shrani zapisek',
+	skip: 'Preskoči',
+	edit: 'Uredi',
+	delete: 'Izbriši',
+	deleteNoteQuestion: 'Izbrišem ta zapisek?',
+	notSentYet: 'Zaenkrat samo na tej napravi',
+	noteNotSaved: 'Zapiska ni bilo mogoče shraniti na to napravo. Kopiraj besedilo in poskusi znova.',
+
+	logIn: 'Prijava',
+	logOut: 'Odjava',
+	loggedIn: 'Prijava je uspela',
+	loginHelp: 'Za lastnika te kuharice, za zasebne zapiske o kuhanju.',
+	loggedInHelp: 'Recepte lahko oceniš in dodaš zapiske. Odjava jih odstrani samo s te naprave.',
+	password: 'Geslo',
+	wrongPassword: 'Geslo ni pravo.',
+	tooManyTries: 'Preveč poskusov. Počakaj minuto in poskusi znova.',
+	loginFailed: 'Crumb ni dosegljiv. Čez trenutek poskusi znova.',
+	logoutFailed: 'Crumb ni dosegljiv ali pa kakšen zapisek še ni poslan, zato odjava ni uspela.',
+	loginRanOut: 'Prijava je potekla. Novi zapiski ostanejo na tej napravi do naslednje prijave.'
 };
 
 export const messages: Record<Language, Messages> = { en, sl };

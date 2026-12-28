@@ -10,13 +10,13 @@
 	let { label, class: className, children }: Props = $props();
 </script>
 
-<details class={['group', className]}>
+<details class={['group/expandable', className]}>
 	<summary
 		class="flex cursor-pointer list-none items-start gap-2 rounded-lg py-2 text-lg font-bold text-ink [&::-webkit-details-marker]:hidden"
 	>
 		<svg
 			viewBox="0 0 24 24"
-			class="mt-1 size-5 shrink-0 group-open:rotate-90"
+			class="mt-1 size-5 shrink-0 group-open/expandable:rotate-90"
 			fill="none"
 			stroke="currentColor"
 			stroke-width="2.5"

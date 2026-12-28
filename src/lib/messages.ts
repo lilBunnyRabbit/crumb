@@ -3,6 +3,18 @@ import type { Language } from './language.ts';
 import type { TermMatch } from './recipe.ts';
 import { timeSymbol } from './steps.ts';
 
+const ENGLISH_COUNTED = [
+	['clove', 'cloves'],
+	['pinch', 'pinches']
+];
+
+function englishAmount(amount: Amount): string {
+	const forms = ENGLISH_COUNTED.find((forms) => forms.includes(amount.unit.toLowerCase()));
+	const last = amount.values.at(-1);
+	if (!forms || last === undefined) return formatAmount(amount);
+	return formatAmount({ ...amount, unit: forms[last > 1 ? 1 : 0] });
+}
+
 const en = {
 	languageName: 'English',
 
@@ -38,6 +50,8 @@ const en = {
 	makes: 'Makes',
 	takes: 'Takes',
 	equipment: 'You’ll need',
+	shoppingList: 'Shopping list',
+	plusMore: (amount: string) => `${amount}, plus more`,
 	notes: 'Notes',
 	photos: 'Photos',
 	tags: 'Tags',
@@ -57,7 +71,7 @@ const en = {
 	metric: 'Metric',
 	imperial: 'Imperial',
 	/** `inStep` is for an amount inside a sentence, where some languages need another form. */
-	amount: (amount: Amount, _inStep?: boolean): string => formatAmount(amount),
+	amount: (amount: Amount, _inStep?: boolean): string => englishAmount(amount),
 
 	cookHeading: (title: string) => `Cook ${title}`,
 	stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
@@ -219,6 +233,8 @@ const sl: Messages = {
 	makes: 'Količina:',
 	takes: 'Čas:',
 	equipment: 'Pripomočki:',
+	shoppingList: 'Nakupovalni seznam',
+	plusMore: (amount) => `${amount} in še malo`,
 	notes: 'Opombe',
 	photos: 'Fotografije',
 	tags: 'Oznake',

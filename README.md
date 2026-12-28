@@ -44,6 +44,10 @@ English is the main text. A recipe can carry a Slovenian translation in `transla
 
 Button and label texts, plural forms and unit names are in `src/lib/messages.ts`. To add a language, add it to `src/lib/language.ts`; the type checker then asks for its texts. Add it to `openapi.yaml` too.
 
+## Shopping list
+
+A recipe with several sections gets one list with the same ingredient added up, matched by its English name. So "butter" and "unsalted butter" stay two lines. Tap water is left out. A note shows only when every use of the ingredient has one.
+
 ## Cooking notes
 
 The owner logs in at `/login` with `OWNER_PASSWORD` and can then rate recipes and write notes. There are no accounts. The login is a signed, `HttpOnly` cookie that lasts a year; a new password logs every device out.

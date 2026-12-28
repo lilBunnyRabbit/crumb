@@ -166,6 +166,29 @@ export function adjust(amount: Amount, factor: number, system: UnitSystem): Amou
 	return convert(scale(amount, factor), system);
 }
 
+/** Adds up single amounts. The smaller unit wins, so 1 kg and 50 g are 1050 g. Units that do not fit together stay apart. */
+export function addAmounts(amounts: Amount[]): Amount[] {
+	const sums: Amount[] = [];
+	for (const amount of amounts) {
+		const unit = knownUnit(amount.unit);
+		const index = sums.findIndex((sum) => {
+			const other = knownUnit(sum.unit);
+			if (!unit || !other) return sum.unit.toLowerCase() === amount.unit.toLowerCase();
+			return unit.measure === other.measure && unit.system === other.system;
+		});
+		if (index < 0) {
+			sums.push(amount);
+			continue;
+		}
+		const sum = sums[index];
+		const [size, sumSize] = [unit?.size ?? 1, knownUnit(sum.unit)?.size ?? 1];
+		const smaller = size < sumSize ? amount : sum;
+		const total = (sum.values[0] * sumSize + amount.values[0] * size) / Math.min(size, sumSize);
+		sums[index] = withValues(sum, [total], smaller.unit);
+	}
+	return sums;
+}
+
 export function formatAmount({ text, unit }: Amount): string {
 	return [text, unit].filter(Boolean).join(' ');
 }

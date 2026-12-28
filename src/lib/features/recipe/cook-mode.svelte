@@ -7,6 +7,7 @@
 	import type { CookProgress } from './cook-progress.svelte.ts';
 	import { timers, type NewCookTimer } from './cook-timers.svelte.ts';
 	import ThemeToggle from '#lib/features/theme/theme-toggle.svelte';
+	import Expandable from './expandable.svelte';
 	import IngredientList from './ingredient-list.svelte';
 	import PhotoRow from './photo-row.svelte';
 	import StepText from './step-text.svelte';
@@ -91,26 +92,6 @@
 
 <svelte:window {onkeydown} />
 
-{#snippet summary(label: string)}
-	<summary
-		class="flex cursor-pointer list-none items-start gap-2 rounded-lg py-2 text-lg font-bold text-ink [&::-webkit-details-marker]:hidden"
-	>
-		<svg
-			viewBox="0 0 24 24"
-			class="mt-1 size-5 shrink-0 group-open:rotate-90"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="2.5"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-			aria-hidden="true"
-		>
-			<path d="m9 6 6 6-6 6" />
-		</svg>
-		{label}
-	</summary>
-{/snippet}
-
 <div class="flex min-h-dvh flex-col bg-paper">
 	<header class="border-b-2 border-margin px-5 py-3 sm:px-8">
 		<div class="mx-auto flex max-w-4xl items-center gap-4">
@@ -157,8 +138,7 @@
 			{/if}
 			<PhotoRow photos={stepPhotos(current.step)} {images} maxHeight={24} class="mt-8" />
 			{#if current.section.ingredients.length}
-				<details class="group mt-10 sm:mt-12">
-					{@render summary(t.ingredientsFor(current.section.name))}
+				<Expandable label={t.ingredientsFor(current.section.name)} class="mt-10 sm:mt-12">
 					{#key current.section.id}
 						<div class="mt-3 text-lg">
 							<IngredientList
@@ -169,13 +149,12 @@
 							/>
 						</div>
 					{/key}
-				</details>
+				</Expandable>
 			{/if}
 			{#if sectionPhotos.length}
-				<details class="group mt-4">
-					{@render summary(t.photosOf(current.section.name))}
+				<Expandable label={t.photosOf(current.section.name)} class="mt-4">
 					<PhotoRow photos={sectionPhotos} {images} class="mt-3" />
-				</details>
+				</Expandable>
 			{/if}
 		{:else}
 			<p class="text-2xl">{t.noSteps}</p>

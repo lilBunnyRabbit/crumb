@@ -5,6 +5,7 @@
 	import { messages } from '#lib/messages.ts';
 	import type { Language } from '#lib/language.ts';
 	import type { Recipe, RecipeImage, RecipeImages, Section } from '#lib/recipe.ts';
+	import { shoppingList } from '#lib/shopping.ts';
 	import { hasPlainAmounts, timerMs } from '#lib/steps.ts';
 	import LanguageSwitch from '#lib/features/language/language-switch.svelte';
 	import ThemeToggle from '#lib/features/theme/theme-toggle.svelte';
@@ -20,6 +21,7 @@
 	import RecipeChart from './recipe-chart.svelte';
 	import RecipeControls from './recipe-controls.svelte';
 	import RecipePhoto from './recipe-photo.svelte';
+	import ShoppingList from './shopping-list.svelte';
 	import RecipeSection from './recipe-section.svelte';
 
 	interface Props {
@@ -46,6 +48,11 @@
 	const changed = $derived(factor !== 1 || system !== UnitSystem.WRITTEN);
 	const someStepsStayAsWritten = $derived(
 		changed && english.sections.some((section) => hasPlainAmounts(section.steps))
+	);
+
+	/** With one section it would only repeat the ingredients. */
+	const needsShoppingList = $derived(
+		recipe.sections.filter(({ ingredients }) => ingredients.length).length > 1
 	);
 
 	const endPhotos = $derived(photosOf(null));
@@ -249,6 +256,9 @@
 					</div>
 				{/if}
 			</dl>
+			{#if needsShoppingList}
+				<ShoppingList list={shoppingList(recipe, english, factor)} {system} {progress} />
+			{/if}
 			{#if someStepsStayAsWritten && layout === RecipeLayout.CHART}
 				<p class="mt-6 max-w-prose rounded-sm bg-shade px-5 py-4 print:hidden">
 					{t.someAmountsStay(recipe.servings)}

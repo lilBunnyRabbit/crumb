@@ -88,6 +88,17 @@ it.each([
 		'Obloži 20-centimetrski model s 5 mm trakovi.',
 		['20 cm', '5 mm']
 	],
+	['Add 1.250 kg and 1,500 ml.', 'Dodaj 1,25 kg in 1500 ml.', ['1.25 kg', '1500 ml']],
+	[
+		'Add 3 tablespoons, then 2 tsp.',
+		'Dodaj 3 velike žlice, nato 2 mali žlički.',
+		['3 tbsp', '2 tsp']
+	],
+	['Pour in 2 pints.', 'Prilij 2 pinti.', ['2 pt']],
+	['Roll to 20 x 30 x 1 cm.', 'Razvaljaj na 20 × 30 × 1 cm.', ['20 cm', '30 cm', '1 cm']],
+	['Drain 2 x 400 g tins.', 'Odcedi 2 pločevinki po 400 g.', ['400 g']],
+	['Freeze at -18°C.', 'Zamrzni pri −18 °C.', ['-18 °C']],
+	['Bake 28-35 minutes.', 'Peci 28 - 35 minut.', ['28 min', '35 min']],
 	['Start the 8-hour rest.', 'Začni 8-urni počitek.', ['8 h']],
 	['Cut into 2 halves and 12 cupcakes.', 'Razreži na dve polovici in 12 kolačkov.', []],
 	['Heat @cream{80%g} for ~{5%minutes}.', 'Segrevaj @smetano{80%g} ~{5%minutes}.', []]

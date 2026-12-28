@@ -87,9 +87,11 @@ const PROSE_UNITS: [unit: string, pattern: string][] = [
 	['cl', 'cl|centilit\\p{L}*'],
 	['dl', 'dl|decilit\\p{L}*'],
 	['l', 'l|lit(?:er|re)s?|lit(?:e)?r\\p{L}*'],
-	['tsp', 'tsps?|teaspoons?|(?:čajn\\p{L}* )?žličk\\p{L}*'],
-	['tbsp', 'tbsps?|tablespoons?|(?:(?:jediln|jušn)\\p{L}* )?žlic\\p{L}*'],
+	['tsp', 'tsps?|teaspoons?|(?:(?:čajn|mal)\\p{L}* )*žličk\\p{L}*|(?:čajn|mal)\\p{L}* žlic\\p{L}*'],
+	['tbsp', 'tbsps?|tablespoons?|(?:(?:velik|jediln|jušn)\\p{L}* )*žlic\\p{L}*'],
 	['cup', 'cups?|skodelic\\p{L}*'],
+	['pt', 'pts?|pints?|pint\\p{L}*'],
+	['qt', 'qts?|quarts?|kvart\\p{L}*'],
 	['°C', '[°º˚]? ?C|(?:degrees?|stopinj\\p{L}*) (?:C|Celsius|Celzij\\p{L}*)'],
 	['°F', '[°º˚]? ?F|(?:degrees?|stopinj\\p{L}*) (?:F|Fahrenheit\\p{L}*)'],
 	['mm', 'mm|millimet(?:er|re)s?|milimet\\p{L}*'],
@@ -101,16 +103,30 @@ const PROSE_UNIT = PROSE_UNITS.map(
 	([unit, pattern]) => [unit, new RegExp(`^(?:${pattern})$`, 'iu')] as const
 );
 
-const NUMBER = '\\d+ \\d+/\\d+|\\d+/\\d+|\\d* ?[¼½¾⅐-⅞]|\\d+(?:[.,]\\d+)*';
+const NUMBER = '[-−]?(?:\\d+ \\d+/\\d+|\\d+/\\d+|\\d* ?[¼½¾⅐-⅞]|\\d+(?:[.,]\\d+){0,3})';
 const PROSE_AMOUNT = new RegExp(
 	`(?<![\\p{L}\\d])(?:(${NUMBER}) ?(?:[-–—]|to|do|or|ali) ?)?(${NUMBER})[ -]?(${PROSE_UNITS.map(([, pattern]) => pattern).join('|')})(?!\\p{L})`,
 	'giu'
 );
 const BETWEEN = /(?<!\p{L})(?:between|med) (\S+) (?:and|in) (?=\d)/giu;
 
-function proseNumber(text: string): number | null {
-	// 1,000 and 1.000 are both a thousand, but 0.125 is not.
-	if (/^[1-9]\d{0,2}(?:[.,]\d{3})+$/.test(text)) return Number(text.replace(/[.,]/g, ''));
+// Only a size has one unit after several numbers: "2 x 400 g" is two tins.
+const SIDE = new RegExp(
+	`(${NUMBER}) ?[x×] ?(?=(?:(?:${NUMBER}) ?[x×] ?)?(?:${NUMBER})[ -]?(cm|mm|centimet|mil+imet))`,
+	'giu'
+);
+const SMALL_UNITS = ['mg', 'g', 'ml'];
+
+function proseNumber(signed: string, unit: string): number | null {
+	const text = signed.replace(/^[-−]/, '');
+	if (text !== signed) {
+		const value = proseNumber(text, unit);
+		return value && -value;
+	}
+	// 1,000 g and 1.000 g are both a thousand, but 1,250 kg is one and a quarter.
+	if (SMALL_UNITS.includes(unit) && /^[1-9]\d{0,2}(?:[.,]\d{3})+$/.test(text)) {
+		return Number(text.replace(/[.,]/g, ''));
+	}
 	const plain = text.replace(/ ?([¼½¾⅐-⅞])/u, (_, part) => ` ${part.normalize('NFKC')}`);
 	return parseNumber(plain.replace('⁄', '/').trim());
 }
@@ -120,12 +136,15 @@ function proseNumber(text: string): number | null {
  * "28–35 minut" gives `28 min` and `35 min`. Numbers without a measuring unit are left out.
  */
 export function proseAmounts(step: string): Set<string> {
-	const prose = stepText(step).replace(/\s+/g, ' ').replace(BETWEEN, '$1–');
+	const prose = stepText(step)
+		.replace(/\s+/g, ' ')
+		.replace(BETWEEN, '$1–')
+		.replace(SIDE, (_, side, unit) => `${side} ${/^m/i.test(unit) ? 'mm' : 'cm'}, `);
 	const amounts = new Set<string>();
 	for (const [, from, to, written] of prose.matchAll(PROSE_AMOUNT)) {
-		const unit = PROSE_UNIT.find(([, pattern]) => pattern.test(written))?.[0];
+		const unit = PROSE_UNIT.find(([, pattern]) => pattern.test(written))![0];
 		for (const number of [from, to]) {
-			const value = number && proseNumber(number.trim());
+			const value = number && proseNumber(number.trim(), unit);
 			if (value) amounts.add(`${Number(value.toFixed(3))} ${unit}`);
 		}
 	}

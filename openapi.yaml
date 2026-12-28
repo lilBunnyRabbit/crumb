@@ -24,7 +24,8 @@ info:
       names and photo alt texts are translated. The site shows the amount before the name, so write the name in the
       case that follows it: `Heat the @cream{250%ml}` becomes `Segrej @smetane{250%ml}`.
     - An amount written in the text of a step, such as `165°C` or `28–35 minutes`, keeps its numbers and units too:
-      `165 °C`, `28–35 minut`. A decimal comma is fine. Never convert it, and keep digits as digits.
+      `165 °C`, `28–35 minut`. A decimal comma is fine. Never convert it. Keep digits as digits
+      and words as words: `an hour` is `eno uro`, not `1 uro`.
     - Text that is not translated shows in English. When an English text changes, its translation is dropped, so send
       the new translation in the same request. `missingTranslations` in every answer lists what is left to translate.
 servers:

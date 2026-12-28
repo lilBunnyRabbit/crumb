@@ -1,20 +1,32 @@
 <script lang="ts">
 	import './layout.css';
+	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
+	import { timers } from '#lib/features/recipe/cook-timers.svelte.ts';
+	import { readLayout, RecipeLayout } from '#lib/features/recipe/options.ts';
+	import TimerBar from '#lib/features/recipe/timer-bar.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	const cooking = $derived(readLayout(page.url.searchParams) === RecipeLayout.COOK);
+
+	$effect(() => timers.load());
+
+	$effect(() => {
+		if (!timers.list.length) return;
+		const interval = setInterval(() => timers.tick(), 250);
+		return () => clearInterval(interval);
+	});
 </script>
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<div class="mx-auto max-w-5xl px-5 pb-24 sm:px-8">
-	<header class="py-6">
-		<a href="/" class="-mx-2 inline-block rounded-md px-2 py-1 font-semibold hover:text-heading">
-			Crumb
-		</a>
-	</header>
-	{@render children()}
-</div>
+<svelte:window onstorage={(event) => timers.onstorage(event)} onclick={() => timers.allowSound()} />
+
+{@render children()}
+{#if !cooking}
+	<div class="sticky bottom-0 px-3 pb-3 print:hidden"><TimerBar /></div>
+{/if}

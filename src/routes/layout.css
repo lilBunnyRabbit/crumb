@@ -1,33 +1,99 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where([data-theme='dark'] *));
+
+/* Static weights, not variable fonts: Chrome embeds those badly in the PDF. */
 @font-face {
-	font-family: 'Inter';
-	src: url('#lib/assets/fonts/InterVariable.woff2') format('woff2');
-	font-weight: 100 900;
+	font-family: 'Playwrite HR';
+	src: url('#lib/assets/fonts/playwrite-hr-extra-400-normal.woff2') format('woff2');
+	font-weight: 400;
+	font-display: swap;
+	unicode-range:
+		U+100-130, U+132-137, U+139-148, U+14A-151, U+154-17E, U+1A0-1A1, U+1AF-1B0, U+1CD-1DC,
+		U+1FC-1FD, U+218-21B, U+237, U+2C7, U+2D8-2D9, U+2DB, U+2DD, U+302, U+306-307, U+30A-30C, U+312,
+		U+31B, U+326-328, U+335-338, U+1E80-1E85, U+1E9E, U+1EA0-1EF9, U+220F, U+222B, U+2248, U+2260,
+		U+2264-2265, U+25CC;
+}
+
+@font-face {
+	font-family: 'Playwrite HR';
+	src: url('#lib/assets/fonts/playwrite-hr-latin-400-normal.woff2') format('woff2');
+	font-weight: 400;
 	font-display: swap;
 }
 
 @font-face {
-	font-family: 'Hack';
-	src: url('#lib/assets/fonts/hack-regular.woff2') format('woff2');
+	font-family: 'Literata';
+	src: url('#lib/assets/fonts/literata-latin-ext-400-normal.woff2') format('woff2');
+	font-weight: 400;
+	font-display: swap;
+	unicode-range:
+		U+100-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+304, U+308, U+329, U+1D00-1DBF,
+		U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+	font-family: 'Literata';
+	src: url('#lib/assets/fonts/literata-latin-400-normal.woff2') format('woff2');
+	font-weight: 400;
 	font-display: swap;
 }
 
-/* The lilBunnyRabbit palette, same values as webos: brand dark, and brand light for light mode. */
-@theme {
+@font-face {
+	font-family: 'Literata';
+	src: url('#lib/assets/fonts/literata-latin-ext-700-normal.woff2') format('woff2');
+	font-weight: 700;
+	font-display: swap;
+	unicode-range:
+		U+100-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+304, U+308, U+329, U+1D00-1DBF,
+		U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+	font-family: 'Literata';
+	src: url('#lib/assets/fonts/literata-latin-700-normal.woff2') format('woff2');
+	font-weight: 700;
+	font-display: swap;
+}
+
+@theme inline {
 	--color-*: initial;
-	--color-page: light-dark(oklch(0.949 0.0259 86.47), oklch(0.187 0.0171 230.47));
-	--color-surface: light-dark(oklch(0.983 0.0086 86.47), oklch(0.255 0.0233 230.47));
-	--color-raised: light-dark(oklch(1 0 0), oklch(0.357 0.0326 230.47));
-	--color-line: light-dark(oklch(0.8907 0.0566 86.47), oklch(0.323 0.0295 230.47));
-	--color-foreground: light-dark(oklch(0.3982 0.0233 266.47), oklch(0.745 0.0078 50.47));
-	--color-heading: light-dark(oklch(0.3982 0.0233 266.47), oklch(0.949 0.0939 122.47));
-	--color-ingredient: light-dark(oklch(0.4743 0.0778 50.47), oklch(0.745 0.0699 122.47));
-	--color-tool: light-dark(oklch(0.4743 0.0519 190), oklch(0.745 0.0466 302.47));
-	--color-time: light-dark(oklch(0.4743 0.1037 338.47), oklch(0.745 0.0932 50.47));
+	--color-table: var(--table);
+	--color-paper: var(--paper);
+	--color-shade: var(--shade);
+	--color-rule: var(--rule);
+	--color-margin: var(--margin);
+	--color-text: var(--text);
+	--color-ink: var(--ink);
 
-	--font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-	--font-mono: 'Hack', ui-monospace, monospace;
+	--font-display: 'Playwrite HR', 'Segoe Script', cursive;
+	--font-body: 'Literata', Georgia, ui-serif, serif;
+
+	--shadow-card: 0 1px 2px var(--shadow), 0 6px 16px -8px var(--shadow);
+}
+
+:root {
+	--table: light-dark(#e6d7ad, #17130e);
+	--paper: light-dark(#f7edcd, #262018);
+	--shade: light-dark(#eee0b6, #332b20);
+	--rule: light-dark(#cdc39f, #4a4131);
+	--margin: light-dark(#c98371, #8a5245);
+	--text: light-dark(#40342a, #ddd0b4);
+	--ink: light-dark(#8f3526, #dd9a83);
+	--shadow: light-dark(rgb(84 60 20 / 0.28), rgb(0 0 0 / 0.5));
+}
+
+@media print {
+	/* White, so the printer does not fill the whole sheet with yellow. */
+	:root {
+		--table: white;
+		--paper: white;
+	}
+}
+
+@page {
+	size: A4;
+	margin: 14mm;
 }
 
 @layer base {
@@ -35,12 +101,34 @@
 		color-scheme: light dark;
 	}
 
+	@media screen {
+		[data-theme='light'] {
+			color-scheme: light;
+		}
+		[data-theme='dark'] {
+			color-scheme: dark;
+		}
+	}
+
 	body {
-		@apply bg-page font-sans text-foreground antialiased;
+		@apply bg-table font-body text-text antialiased;
 	}
 
 	:focus-visible {
-		outline: 2px solid var(--color-heading);
+		outline: 3px solid var(--ink);
 		outline-offset: 2px;
 	}
+
+	@media print {
+		html {
+			color-scheme: only light;
+			font-size: 13px;
+		}
+	}
+}
+
+/* The lines of an index card. Text on it needs `leading-8` to sit on them. */
+@utility ruled {
+	background-image: linear-gradient(transparent calc(100% - 1px), var(--rule) calc(100% - 1px));
+	background-size: 100% 2rem;
 }

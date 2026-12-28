@@ -1,0 +1,147 @@
+<script lang="ts">
+	import { formatAmount, type Amount, type UnitSystem } from '#lib/amounts.ts';
+	import type { Recipe, Section } from '#lib/recipe.ts';
+	import { parseStep, timerMs } from '#lib/steps.ts';
+	import { timers, type NewCookTimer } from './cook-timers.svelte.ts';
+	import ThemeToggle from '#lib/features/theme/theme-toggle.svelte';
+	import IngredientList from './ingredient-list.svelte';
+	import StepText from './step-text.svelte';
+	import TimerBar from './timer-bar.svelte';
+
+	interface Props {
+		recipe: Recipe;
+		factor: number;
+		system: UnitSystem;
+		index: number;
+		closeHref: string;
+		timerFor: (section: Section, step: string, time: Amount) => NewCookTimer;
+	}
+
+	let { recipe, factor, system, index = $bindable(), closeHref, timerFor }: Props = $props();
+
+	const steps = $derived(
+		recipe.sections.flatMap((section) => section.steps.map((step) => ({ step, section })))
+	);
+	const current = $derived(steps[index]);
+	const stepTimers = $derived(
+		parseStep(current?.step ?? '').flatMap((part) =>
+			part.kind === 'time' && part.amount && timerMs(part.amount)
+				? [{ time: part.amount, timer: timerFor(current.section, current.step, part.amount) }]
+				: []
+		)
+	);
+
+	function go(delta: number) {
+		index = Math.max(0, Math.min(steps.length - 1, index + delta));
+	}
+
+	function onkeydown(event: KeyboardEvent) {
+		if (event.key === 'ArrowRight') go(1);
+		if (event.key === 'ArrowLeft') go(-1);
+	}
+
+	$effect(() => {
+		let lock: WakeLockSentinel | undefined;
+		let open = true;
+		// The browser drops the lock whenever the tab is hidden, so take it again on return.
+		const keepAwake = async () => {
+			if (document.visibilityState !== 'visible') return;
+			const next = await navigator.wakeLock?.request('screen').catch(() => undefined);
+			if (open) lock = next;
+			else void next?.release();
+		};
+		document.addEventListener('visibilitychange', keepAwake);
+		void keepAwake();
+		return () => {
+			open = false;
+			document.removeEventListener('visibilitychange', keepAwake);
+			void lock?.release();
+		};
+	});
+
+	const turn =
+		'min-h-14 flex-1 rounded-md text-lg font-bold disabled:opacity-40 disabled:cursor-default';
+</script>
+
+<svelte:window {onkeydown} />
+
+<div class="flex min-h-dvh flex-col bg-paper">
+	<header class="border-b-2 border-margin px-5 py-3 sm:px-8">
+		<div class="mx-auto flex max-w-4xl items-center gap-4">
+			<p class="min-w-0 flex-1 truncate">
+				<strong class="text-ink">Step {index + 1} of {steps.length}</strong>
+				<span class="ml-2">{current?.section.name}</span>
+			</p>
+			<ThemeToggle />
+			<a
+				href={closeHref}
+				data-sveltekit-replacestate
+				class="grid h-11 place-items-center rounded-md bg-shade px-5 font-bold hover:bg-rule"
+			>
+				Close
+			</a>
+		</div>
+	</header>
+
+	<main class="mx-auto w-full max-w-4xl flex-1 px-6 py-10 sm:px-8 sm:py-14">
+		<h1 class="sr-only">Cook {recipe.title}</h1>
+		{#if current}
+			<p
+				class="text-2xl leading-relaxed whitespace-pre-line sm:text-4xl sm:leading-relaxed"
+				aria-live="polite"
+			>
+				<StepText step={current.step} {factor} {system} />
+			</p>
+			{#if stepTimers.length}
+				<div class="mt-8 flex flex-wrap gap-3">
+					{#each stepTimers as { time, timer }, index (index)}
+						<button
+							type="button"
+							class="min-h-14 rounded-md border-2 border-ink px-6 text-lg font-bold text-ink enabled:hover:bg-shade disabled:opacity-60"
+							disabled={timers.isActive(timer.id)}
+							onclick={() => timers.start(timer)}
+						>
+							{timers.isActive(timer.id) ? 'Timer running' : 'Start timer'}: {formatAmount(time)}
+						</button>
+					{/each}
+				</div>
+			{/if}
+			{#if current.section.ingredients.length}
+				<details class="mt-12">
+					<summary class="cursor-pointer rounded-lg py-2 text-lg font-bold text-ink">
+						Ingredients for {current.section.name}
+					</summary>
+					{#key current.section.id}
+						<div class="mt-3 text-lg">
+							<IngredientList ingredients={current.section.ingredients} {factor} {system} />
+						</div>
+					{/key}
+				</details>
+			{/if}
+		{:else}
+			<p class="text-2xl">This recipe has no steps yet.</p>
+		{/if}
+	</main>
+
+	<footer class="sticky bottom-0 space-y-3 bg-paper px-5 pt-3 pb-5">
+		<TimerBar />
+		<div class="mx-auto flex max-w-4xl gap-3">
+			<button
+				type="button"
+				class="{turn} bg-shade enabled:hover:bg-rule"
+				disabled={index === 0}
+				onclick={() => go(-1)}
+			>
+				Back
+			</button>
+			<button
+				type="button"
+				class="{turn} bg-ink text-paper enabled:hover:opacity-90"
+				disabled={index >= steps.length - 1}
+				onclick={() => go(1)}
+			>
+				Next step
+			</button>
+		</div>
+	</footer>
+</div>

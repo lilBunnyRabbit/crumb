@@ -125,9 +125,7 @@ export async function listRecipes(query = ''): Promise<RecipeSummary[]> {
 	const { results } = await env.DB.prepare(
 		`SELECT id, slug, title,
 			json_extract(recipe_json, '$.description') AS description,
-			json_extract(recipe_json, '$.imageUrl') AS imageUrl,
-			json_extract(recipe_json, '$.servings') AS servings,
-			json_extract(recipe_json, '$.time') AS time
+			json_extract(recipe_json, '$.imageUrl') AS imageUrl
 		FROM recipes
 		WHERE title LIKE ?1 ESCAPE '\\' OR EXISTS (
 			SELECT 1 FROM json_each(recipe_json, '$.tags') WHERE value LIKE ?1 ESCAPE '\\'

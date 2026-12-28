@@ -106,9 +106,12 @@ const FRACTIONS: [number, string][] = [
 	[1 / 8, '⅛'],
 	[1 / 4, '¼'],
 	[1 / 3, '⅓'],
+	[3 / 8, '⅜'],
 	[1 / 2, '½'],
+	[5 / 8, '⅝'],
 	[2 / 3, '⅔'],
-	[3 / 4, '¾']
+	[3 / 4, '¾'],
+	[7 / 8, '⅞']
 ];
 
 /** Metric amounts read as decimals (1.5 kg); counts, spoons and cups read as kitchen fractions (1½ cup). */

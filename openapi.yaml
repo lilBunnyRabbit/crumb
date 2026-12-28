@@ -319,7 +319,7 @@ components:
           type: [string, 'null']
           minLength: 1
           maxLength: 1000
-          description: One or two sentences on what it is.
+          description: One or two sentences on what it is, shown on the recipe's card. Always write one.
         imageUrl:
           type: [string, 'null']
           maxLength: 2000
@@ -352,7 +352,7 @@ components:
           type: [string, 'null']
           minLength: 1
           maxLength: 1000
-          description: One or two sentences on what it is.
+          description: One or two sentences on what it is, shown on the recipe's card. Always write one.
         imageUrl:
           type: [string, 'null']
           maxLength: 2000
@@ -390,7 +390,7 @@ components:
           type: [string, 'null']
           minLength: 1
           maxLength: 1000
-          description: One or two sentences on what it is.
+          description: One or two sentences on what it is, shown on the recipe's card. Always write one.
         imageUrl:
           type: [string, 'null']
           maxLength: 2000

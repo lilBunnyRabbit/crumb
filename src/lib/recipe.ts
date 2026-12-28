@@ -33,8 +33,6 @@ export interface RecipeSummary {
 	title: string;
 	description: string | null;
 	imageUrl: string | null;
-	servings: number;
-	time: string | null;
 }
 
 export class RecipeValidationError extends Error {}

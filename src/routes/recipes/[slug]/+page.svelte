@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { readLayout } from '#lib/features/recipe/options.ts';
 	import RecipeView from '#lib/features/recipe/recipe-view.svelte';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, params }: PageProps = $props();
 </script>
 
 <svelte:head>
@@ -12,6 +14,6 @@
 	{/if}
 </svelte:head>
 
-<main>
-	<RecipeView recipe={data.recipe} />
-</main>
+{#key params.slug}
+	<RecipeView recipe={data.recipe} slug={params.slug} layout={readLayout(page.url.searchParams)} />
+{/key}

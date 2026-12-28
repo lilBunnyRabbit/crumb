@@ -1,5 +1,7 @@
 # crumb
 
+**Live site: [crumb.lilbunnyrabbit.workers.dev](https://crumb.lilbunnyrabbit.workers.dev)**
+
 Public recipe site with a JSON API. SvelteKit on Cloudflare Workers, recipes in D1, photos in R2. The API contract is in [`openapi.yaml`](./openapi.yaml).
 
 ## Run it
@@ -64,3 +66,7 @@ Deploy the previous commit. Leave the `images` table and the `crumb-images` buck
 Versions before translations (API 1.3.0 and older) show every recipe in English and refuse to edit translated ones with `422 unknown field "translations"`. Nothing is lost.
 
 Versions before photos in recipes (API 1.2.0 and older) still show recipes saved by this one, but print photo markers in steps as text, leave out the gallery, and refuse to edit those recipes with `422 unknown field "imageAlt"`. Nothing is lost: it all works again once this version is back.
+
+## License
+
+[MIT](./LICENSE). The fonts in `src/lib/assets/fonts/` keep their own SIL Open Font License, included next to them.

@@ -82,7 +82,7 @@ interface Target {
 	from: number;
 }
 
-// Largest first, so 1500 g reads as 1.5 kg.
+// Largest first, so 1500 g reads as 1.5 kg. Under the smallest, the amount stays in its own unit.
 const TARGETS: Record<Unit['system'], Record<Measure, Target[]>> = {
 	metric: {
 		mass: [
@@ -97,7 +97,7 @@ const TARGETS: Record<Unit['system'], Record<Measure, Target[]>> = {
 	imperial: {
 		mass: [
 			{ unit: 'lb', from: 1 },
-			{ unit: 'oz', from: 0 }
+			{ unit: 'oz', from: 0.1 }
 		],
 		volume: [
 			{ unit: 'cup', from: 0.25 },
@@ -132,7 +132,7 @@ export function formatQuantity(value: number, unit: string): string {
 		const fraction = FRACTIONS.find(([part]) => Math.abs(part - rest) < 0.02);
 		if (fraction) return `${whole || ''}${fraction[1]}`;
 	}
-	return String(Number(value.toFixed(value >= 1 ? 1 : 2)));
+	return String(Number(value >= 0.01 ? value.toFixed(value >= 1 ? 1 : 2) : value.toPrecision(1)));
 }
 
 function withValues(amount: Amount, values: number[], unit: string): Amount {

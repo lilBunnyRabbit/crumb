@@ -55,6 +55,9 @@
 									{ingredientAmount(ingredient, factor, system, t.amount)}
 								</strong>
 								{ingredient.name}
+								{#if ingredient.note}
+									<span class="block text-xs opacity-80">{ingredient.note}</span>
+								{/if}
 							</th>
 							{#if row === 0}
 								{#each chart.steps as { step, rows }, index (index)}

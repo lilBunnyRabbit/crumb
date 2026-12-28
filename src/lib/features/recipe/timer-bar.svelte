@@ -14,6 +14,7 @@
 		aria-label={t.timers}
 	>
 		{#each timers.list as timer (timer.id)}
+			{const about = $derived(`${timer.name}, ${timer.detail}`)}
 			<li
 				class={[
 					'overflow-hidden rounded-md border border-rule shadow-card',
@@ -48,7 +49,7 @@
 							<button
 								type="button"
 								class={action}
-								aria-label={timer.pausedLeft === null ? t.pause : t.resume}
+								aria-label="{timer.pausedLeft === null ? t.pause : t.resume}: {about}"
 								onclick={() => timers.togglePause(timer)}
 							>
 								<svg
@@ -68,18 +69,28 @@
 								</span>
 							</button>
 						{/if}
-						<button type="button" class={action} onclick={() => timers.addMinute(timer)}>
+						<button
+							type="button"
+							class={action}
+							aria-label="{t.addMinute}: {about}"
+							onclick={() => timers.addMinute(timer)}
+						>
 							{t.addMinute}
 						</button>
 						{#if timers.isDone(timer)}
-							<button type="button" class={action} onclick={() => timers.cancel(timer.id)}>
+							<button
+								type="button"
+								class={action}
+								aria-label="{t.stop}: {about}"
+								onclick={() => timers.cancel(timer.id)}
+							>
 								{t.stop}
 							</button>
 						{:else}
 							<button
 								type="button"
 								class={action}
-								aria-label={t.cancel}
+								aria-label="{t.cancel}: {about}"
 								onclick={() => timers.cancel(timer.id)}
 							>
 								<svg

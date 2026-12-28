@@ -15,19 +15,21 @@
 	const t = $derived(messages[page.data.lang]);
 </script>
 
-<ul>
+<ul
+	class="grid grid-cols-[auto_fit-content(9rem)_1fr] content-start gap-x-3 print:grid-cols-[fit-content(9rem)_1fr]"
+>
 	{#each ingredients as ingredient (ingredient.id)}
-		<li class="break-inside-avoid border-b border-rule">
+		<li class="col-span-full grid break-inside-avoid grid-cols-subgrid border-b border-rule">
 			<label
-				class="flex cursor-pointer gap-3 py-2.5 leading-normal has-checked:line-through has-checked:opacity-60 has-focus-visible:outline-3 has-focus-visible:outline-ink print:py-2"
+				class="group col-span-full grid cursor-pointer grid-cols-subgrid py-2.5 leading-normal has-focus-visible:outline-3 has-focus-visible:outline-ink print:py-2"
 			>
 				<input
 					type="checkbox"
 					class="mt-0.5 size-5 shrink-0 cursor-pointer accent-ink outline-none print:hidden"
 				/>
+				<strong class="text-ink">{ingredientAmount(ingredient, factor, system, t.amount)}</strong>
 				<span class="min-w-0">
-					<strong class="text-ink">{ingredientAmount(ingredient, factor, system, t.amount)}</strong>
-					{ingredient.name}
+					<span class="group-has-checked:line-through">{ingredient.name}</span>
 					{#if ingredient.note}
 						<span class="block text-sm opacity-80">{ingredient.note}</span>
 					{/if}

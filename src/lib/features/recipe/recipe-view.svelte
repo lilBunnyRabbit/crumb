@@ -39,9 +39,9 @@
 	let cookIndex = $state(0);
 
 	const factor = $derived(servings / recipe.servings);
+	const changed = $derived(factor !== 1 || system !== UnitSystem.WRITTEN);
 	const someStepsStayAsWritten = $derived(
-		(factor !== 1 || system !== 'written') &&
-			english.sections.some((section) => hasPlainAmounts(section.steps))
+		changed && english.sections.some((section) => hasPlainAmounts(section.steps))
 	);
 
 	const endPhotos = $derived(photosOf(null));
@@ -65,6 +65,11 @@
 		return recipe.gallery.filter(({ sectionId }) => sectionId === (section?.id ?? null));
 	}
 
+	function noteFor(section: Section, stepIndex: number): string | undefined {
+		const step = english.sections.find(({ id }) => id === section.id)?.steps[stepIndex];
+		return changed && step && hasPlainAmounts([step]) ? t.amountStays(recipe.servings) : undefined;
+	}
+
 	function timerFor(section: Section, stepIndex: number, time: Amount): NewCookTimer {
 		// The English step, so it is the same timer in every language.
 		const step = english.sections.find(({ id }) => id === section.id)?.steps[stepIndex];
@@ -79,7 +84,17 @@
 </script>
 
 {#if layout === RecipeLayout.COOK}
-	<CookMode {recipe} {images} {factor} {system} bind:index={cookIndex} {closeHref} {timerFor} />
+	<CookMode
+		{recipe}
+		{images}
+		{factor}
+		{system}
+		bind:index={cookIndex}
+		{closeHref}
+		{photosOf}
+		{noteFor}
+		{timerFor}
+	/>
 {:else}
 	<div class="mx-auto max-w-5xl sm:px-8 sm:pb-20 print:max-w-none print:p-0">
 		<div
@@ -183,8 +198,8 @@
 					</div>
 				{/if}
 			</dl>
-			{#if someStepsStayAsWritten}
-				<p class="mt-6 max-w-prose rounded-sm bg-shade px-5 py-4">
+			{#if someStepsStayAsWritten && layout === RecipeLayout.CHART}
+				<p class="mt-6 max-w-prose rounded-sm bg-shade px-5 py-4 print:hidden">
 					{t.someAmountsStay(recipe.servings)}
 				</p>
 			{/if}
@@ -211,6 +226,7 @@
 							{images}
 							{factor}
 							{system}
+							noteFor={(stepIndex) => noteFor(section, stepIndex)}
 							ontimer={(stepIndex, time) => timers.start(timerFor(section, stepIndex, time))}
 						/>
 					</div>

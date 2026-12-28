@@ -114,6 +114,17 @@
 		@apply bg-table font-body text-text antialiased;
 	}
 
+	/* Keeps a focused control clear of the bars at the bottom. The timers take up to 45dvh. */
+	html:has([data-cook-controls]) {
+		scroll-padding-bottom: 7rem;
+	}
+	html:has([role='timer'], [role='alert']) {
+		scroll-padding-bottom: calc(45dvh + 1rem);
+	}
+	html:has([data-cook-controls]):has([role='timer'], [role='alert']) {
+		scroll-padding-bottom: calc(45dvh + 7rem);
+	}
+
 	:focus-visible {
 		outline: 3px solid var(--ink);
 		outline-offset: 2px;

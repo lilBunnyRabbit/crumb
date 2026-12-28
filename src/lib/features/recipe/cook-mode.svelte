@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import type { Amount, UnitSystem } from '#lib/amounts.ts';
 	import { messages } from '#lib/messages.ts';
-	import type { Recipe, RecipeImages, Section } from '#lib/recipe.ts';
+	import type { GalleryPhoto, Recipe, RecipeImages, Section } from '#lib/recipe.ts';
 	import { parseStep, stepPhotos, timerMs } from '#lib/steps.ts';
 	import { timers, type NewCookTimer } from './cook-timers.svelte.ts';
 	import ThemeToggle from '#lib/features/theme/theme-toggle.svelte';
@@ -18,6 +18,8 @@
 		system: UnitSystem;
 		index: number;
 		closeHref: string;
+		photosOf: (section: Section) => GalleryPhoto[];
+		noteFor: (section: Section, stepIndex: number) => string | undefined;
 		timerFor: (section: Section, stepIndex: number, time: Amount) => NewCookTimer;
 	}
 
@@ -28,6 +30,8 @@
 		system,
 		index = $bindable(),
 		closeHref,
+		photosOf,
+		noteFor,
 		timerFor
 	}: Props = $props();
 
@@ -38,6 +42,8 @@
 		)
 	);
 	const current = $derived(steps[index]);
+	const note = $derived(current && noteFor(current.section, current.stepIndex));
+	const sectionPhotos = $derived(current ? photosOf(current.section) : []);
 	const stepTimers = $derived(
 		parseStep(current?.step ?? '').flatMap((part) =>
 			part.kind === 'time' && part.amount && timerMs(part.amount)
@@ -81,6 +87,26 @@
 
 <svelte:window {onkeydown} />
 
+{#snippet summary(label: string)}
+	<summary
+		class="flex cursor-pointer list-none items-start gap-2 rounded-lg py-2 text-lg font-bold text-ink [&::-webkit-details-marker]:hidden"
+	>
+		<svg
+			viewBox="0 0 24 24"
+			class="mt-1 size-5 shrink-0 group-open:rotate-90"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2.5"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			aria-hidden="true"
+		>
+			<path d="m9 6 6 6-6 6" />
+		</svg>
+		{label}
+	</summary>
+{/snippet}
+
 <div class="flex min-h-dvh flex-col bg-paper">
 	<header class="border-b-2 border-margin px-5 py-3 sm:px-8">
 		<div class="mx-auto flex max-w-4xl items-center gap-4">
@@ -108,6 +134,9 @@
 			>
 				<StepText step={current.step} {factor} {system} />
 			</p>
+			{#if note}
+				<p class="mt-5 rounded-sm bg-shade px-5 py-4 text-lg">{note}</p>
+			{/if}
 			{#if stepTimers.length}
 				<div class="mt-8 flex flex-wrap gap-3">
 					{#each stepTimers as { time, timer }, index (index)}
@@ -125,23 +154,7 @@
 			<PhotoRow photos={stepPhotos(current.step)} {images} maxHeight={24} class="mt-8" />
 			{#if current.section.ingredients.length}
 				<details class="group mt-10 sm:mt-12">
-					<summary
-						class="flex cursor-pointer list-none items-start gap-2 rounded-lg py-2 text-lg font-bold text-ink [&::-webkit-details-marker]:hidden"
-					>
-						<svg
-							viewBox="0 0 24 24"
-							class="mt-1 size-5 shrink-0 group-open:rotate-90"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2.5"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="m9 6 6 6-6 6" />
-						</svg>
-						{t.ingredientsFor(current.section.name)}
-					</summary>
+					{@render summary(t.ingredientsFor(current.section.name))}
 					{#key current.section.id}
 						<div class="mt-3 text-lg">
 							<IngredientList ingredients={current.section.ingredients} {factor} {system} />
@@ -149,12 +162,18 @@
 					{/key}
 				</details>
 			{/if}
+			{#if sectionPhotos.length}
+				<details class="group mt-4">
+					{@render summary(t.photosOf(current.section.name))}
+					<PhotoRow photos={sectionPhotos} {images} class="mt-3" />
+				</details>
+			{/if}
 		{:else}
 			<p class="text-2xl">{t.noSteps}</p>
 		{/if}
 	</main>
 
-	<footer class="sticky bottom-0 space-y-3 bg-paper px-5 pt-3 pb-5">
+	<footer data-cook-controls class="sticky bottom-0 space-y-3 bg-paper px-5 pt-3 pb-5">
 		<TimerBar />
 		<div class="mx-auto flex max-w-4xl gap-3">
 			<button
@@ -165,14 +184,23 @@
 			>
 				{t.back}
 			</button>
-			<button
-				type="button"
-				class="{turn} bg-ink text-paper enabled:hover:opacity-90"
-				disabled={index >= steps.length - 1}
-				onclick={() => go(1)}
-			>
-				{t.nextStep}
-			</button>
+			{#if index < steps.length - 1}
+				<button
+					type="button"
+					class="{turn} bg-ink text-paper hover:opacity-90"
+					onclick={() => go(1)}
+				>
+					{t.nextStep}
+				</button>
+			{:else}
+				<a
+					href={closeHref}
+					data-sveltekit-replacestate
+					class="{turn} grid place-items-center bg-ink text-paper hover:opacity-90"
+				>
+					{t.finish}
+				</a>
+			{/if}
 		</div>
 	</footer>
 </div>

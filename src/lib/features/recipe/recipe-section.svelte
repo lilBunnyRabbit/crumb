@@ -12,10 +12,12 @@
 		images: RecipeImages;
 		factor: number;
 		system: UnitSystem;
+		/** What to say about a step whose amounts did not change with the rest. */
+		noteFor: (stepIndex: number) => string | undefined;
 		ontimer: (stepIndex: number, time: Amount) => void;
 	}
 
-	let { section, photos, images, factor, system, ontimer }: Props = $props();
+	let { section, photos, images, factor, system, noteFor, ontimer }: Props = $props();
 </script>
 
 <section>
@@ -23,7 +25,7 @@
 		{section.name}
 	</h2>
 	<div
-		class="mt-3 grid gap-8 md:grid-cols-[17rem_1fr] md:gap-12 print:mt-3 print:grid-cols-[14rem_1fr] print:gap-8"
+		class="mt-3 grid gap-8 md:grid-cols-[19rem_1fr] md:gap-10 print:mt-3 print:grid-cols-[14rem_1fr] print:gap-8"
 	>
 		{#if section.ingredients.length}
 			<IngredientList ingredients={section.ingredients} {factor} {system} />
@@ -32,6 +34,7 @@
 			<PhotoRow {photos} {images} />
 			<ol class="max-w-prose space-y-6 print:space-y-3">
 				{#each section.steps as step, index (index)}
+					{const note = $derived(noteFor(index))}
 					<li class="flex break-inside-avoid gap-2 sm:gap-5 print:gap-5">
 						<span
 							class="w-6 shrink-0 font-display text-lg leading-loose text-ink sm:text-right print:text-right"
@@ -43,6 +46,9 @@
 							<p class="pt-0.5 text-lg leading-relaxed whitespace-pre-line print:text-base">
 								<StepText {step} {factor} {system} ontimer={(time) => ontimer(index, time)} />
 							</p>
+							{#if note}
+								<p class="mt-2 rounded-sm bg-shade px-4 py-3">{note}</p>
+							{/if}
 							<PhotoRow photos={stepPhotos(step)} {images} class="mt-4 mb-2" />
 						</div>
 					</li>

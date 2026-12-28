@@ -11,6 +11,7 @@ describe('scaling', () => {
 		['2-3%cloves', 2, '4–6 cloves'],
 		['3', 0.5, '1½'],
 		['0.5%tsp', 0.1, '0.05 tsp'],
+		['1%g', 1 / 250, '0.004 g'],
 		['=1%pinch', 4, '1 pinch'],
 		['a handful', 4, 'a handful']
 	])('%s × %s is %s', (raw, factor, expected) => {
@@ -26,6 +27,8 @@ describe('unit conversion', () => {
 		['500%g', UnitSystem.IMPERIAL, '1.1 lb'],
 		['100%g', UnitSystem.IMPERIAL, '3.5 oz'],
 		['15%ml', UnitSystem.IMPERIAL, '1 tbsp'],
+		['3%g', UnitSystem.IMPERIAL, '⅛ oz'],
+		['0.125%g', UnitSystem.IMPERIAL, '0.13 g'],
 		['2%cloves', UnitSystem.IMPERIAL, '2 cloves']
 	])('%s in %s is %s', (raw, system, expected) => {
 		expect(show(raw, 1, system)).toBe(expected);

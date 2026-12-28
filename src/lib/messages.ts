@@ -11,6 +11,10 @@ const en = {
 	noMatches: (query: string) => `No recipes match “${query}”.`,
 	noRecipes: 'No recipes yet. Ask ChatGPT to save one with Cookbook.',
 	recipeNotFound: 'Recipe not found',
+	pageNotFound: 'Page not found',
+	notFoundHelp: 'The address may be wrong, or the page was removed.',
+	somethingWrong: 'Something went wrong',
+	somethingWrongHelp: 'Crumb could not open this page. Try again in a moment.',
 	switchTheme: 'Switch between light and dark',
 	searchingNamesOnly: 'Crumb can’t be reached, so this only searches recipe names.',
 	noConnection: 'No connection',
@@ -32,6 +36,8 @@ const en = {
 	tags: 'Tags',
 	openPhoto: 'Open full size',
 	chartOf: (section: string) => `${section} chart`,
+	amountStays: (servings: number) =>
+		`An amount in this step can’t change. It is for ${en.servings(servings)}, in the original units.`,
 	someAmountsStay: (servings: number) =>
 		`Some steps in this recipe have amounts that can’t change. Those are for ${en.servings(servings)}, in the original units. The ingredient lists are right.`,
 
@@ -49,10 +55,12 @@ const en = {
 	cookHeading: (title: string) => `Cook ${title}`,
 	stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
 	ingredientsFor: (section: string) => `Ingredients for ${section}`,
+	photosOf: (section: string) => `Photos for ${section}`,
 	noSteps: 'This recipe has no steps yet.',
 	close: 'Close',
 	back: 'Back',
 	nextStep: 'Next step',
+	finish: 'Finish',
 
 	timers: 'Timers',
 	startATimer: 'Start a timer',
@@ -73,6 +81,11 @@ const slovenianPlural = new Intl.PluralRules('sl');
 /** 1 porcija, 2 porciji, 3 porcije, 5 porcij. */
 function plural(count: number, one: string, two: string, few: string, other: string): string {
 	return { one, two, few, other, zero: other, many: other }[slovenianPlural.select(count)];
+}
+
+/** Za 1 porcijo, 2 porciji, 3 porcije, 5 porcij. */
+function forServings(count: number): string {
+	return `${count} ${plural(count, 'porcijo', 'porciji', 'porcije', 'porcij')}`;
 }
 
 interface UnitForms {
@@ -143,6 +156,10 @@ const sl: Messages = {
 	noMatches: (query) => `Ni receptov za »${query}«.`,
 	noRecipes: 'Receptov še ni. Prosi ChatGPT, naj kakšnega shrani z aplikacijo Cookbook.',
 	recipeNotFound: 'Tega recepta ni mogoče najti',
+	pageNotFound: 'Te strani ni mogoče najti',
+	notFoundHelp: 'Naslov je morda napačen ali pa je bila stran odstranjena.',
+	somethingWrong: 'Nekaj je šlo narobe',
+	somethingWrongHelp: 'Crumb te strani ni mogel odpreti. Čez trenutek poskusi znova.',
 	switchTheme: 'Preklopi med svetlim in temnim videzom',
 	searchingNamesOnly: 'Crumb ni dosegljiv, zato iskanje deluje samo po imenih receptov.',
 	noConnection: 'Ni povezave',
@@ -164,8 +181,10 @@ const sl: Messages = {
 	tags: 'Oznake',
 	openPhoto: 'Odpri v polni velikosti',
 	chartOf: (section) => `Tabela: ${section}`,
+	amountStays: (count) =>
+		`Količine v tem koraku ni mogoče preračunati. Navedena je za ${forServings(count)} in v izvirnih enotah.`,
 	someAmountsStay: (count) =>
-		`Nekaterih količin v korakih ni mogoče preračunati. Navedene so za ${count} ${plural(count, 'porcijo', 'porciji', 'porcije', 'porcij')} in v izvirnih enotah. Količine na seznamih sestavin so pravilne.`,
+		`Nekaterih količin v korakih ni mogoče preračunati. Navedene so za ${forServings(count)} in v izvirnih enotah. Količine na seznamih sestavin so pravilne.`,
 
 	servingsLabel: 'Število porcij',
 	fewerServings: 'Manj porcij',
@@ -180,10 +199,12 @@ const sl: Messages = {
 	cookHeading: (title) => `Kuhanje: ${title}`,
 	stepOf: (step, total) => `Korak ${step} od ${total}`,
 	ingredientsFor: (section) => `Sestavine: ${section}`,
+	photosOf: (section) => `Fotografije: ${section}`,
 	noSteps: 'Ta recept še nima korakov.',
 	close: 'Zapri',
 	back: 'Nazaj',
 	nextStep: 'Naslednji korak',
+	finish: 'Končaj',
 
 	timers: 'Časovniki',
 	startATimer: 'Zaženi časovnik',

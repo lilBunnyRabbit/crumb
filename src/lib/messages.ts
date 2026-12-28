@@ -12,7 +12,7 @@ const en = {
 	noRecipes: 'No recipes yet. Ask ChatGPT to save one with Cookbook.',
 	recipeNotFound: 'Recipe not found',
 	switchTheme: 'Switch between light and dark',
-	searchingNamesOnly: 'No connection, so this only searches recipe names.',
+	searchingNamesOnly: 'Crumb can’t be reached, so this only searches recipe names.',
 	noConnection: 'No connection',
 	pageNotSaved:
 		'This page isn’t saved on this device. Connect to the internet and try again, or pick a saved recipe.',
@@ -143,7 +143,7 @@ const sl: Messages = {
 	noRecipes: 'Receptov še ni. Prosi ChatGPT, naj kakšnega shrani z aplikacijo Cookbook.',
 	recipeNotFound: 'Tega recepta ni mogoče najti',
 	switchTheme: 'Preklopi med svetlim in temnim videzom',
-	searchingNamesOnly: 'Ni povezave, zato iskanje deluje samo po imenih receptov.',
+	searchingNamesOnly: 'Crumb ni dosegljiv, zato iskanje deluje samo po imenih receptov.',
 	noConnection: 'Ni povezave',
 	pageNotSaved:
 		'Ta stran ni shranjena v tej napravi. Poveži se z internetom in poskusi znova ali izberi shranjen recept.',

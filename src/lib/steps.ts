@@ -90,7 +90,7 @@ const PROSE_UNITS: [unit: string, pattern: string][] = [
 	['tsp', 'tsps?|teaspoons?|(?:(?:čajn|mal)\\p{L}* )*žličk\\p{L}*|(?:čajn|mal)\\p{L}* žlic\\p{L}*'],
 	['tbsp', 'tbsps?|tablespoons?|(?:(?:velik|jediln|jušn)\\p{L}* )*žlic\\p{L}*'],
 	['cup', 'cups?|skodelic\\p{L}*'],
-	['pt', 'pts?|pints?|pint\\p{L}*'],
+	['pt', 'pts?|pints?|pint(?:[aei]|o(?! beans?)|am|ah)'],
 	['qt', 'qts?|quarts?|kvart\\p{L}*'],
 	['°C', '[°º˚]? ?C|(?:degrees?|stopinj\\p{L}*) (?:C|Celsius|Celzij\\p{L}*)'],
 	['°F', '[°º˚]? ?F|(?:degrees?|stopinj\\p{L}*) (?:F|Fahrenheit\\p{L}*)'],
@@ -108,11 +108,12 @@ const PROSE_AMOUNT = new RegExp(
 	`(?<![\\p{L}\\d])(?:(${NUMBER}) ?(?:[-–—]|to|do|or|ali) ?)?(${NUMBER})[ -]?(${PROSE_UNITS.map(([, pattern]) => pattern).join('|')})(?!\\p{L})`,
 	'giu'
 );
+const MINUS = /(?<!\d ?)(?:(?<!\p{L})minus |–)(?=\d)/giu;
 const BETWEEN = /(?<!\p{L})(?:between|med) (\S+) (?:and|in) (?=\d)/giu;
 
-// Only a size has one unit after several numbers: "2 x 400 g" is two tins.
+// The sides of a size share one unit. A single digit is left out, because "2 x 20 cm" can be two tins.
 const SIDE = new RegExp(
-	`(${NUMBER}) ?[x×] ?(?=(?:(?:${NUMBER}) ?[x×] ?)?(?:${NUMBER})[ -]?(cm|mm|centimet|mil+imet))`,
+	`(?<![\\d.,/])(\\d{2,}(?:[.,]\\d+)?) ?[x×] ?(?=(?:(?:${NUMBER}) ?[x×] ?)?(?:${NUMBER})[ -]?(cm|mm|centimet|mil+imet))`,
 	'giu'
 );
 const SMALL_UNITS = ['mg', 'g', 'ml'];
@@ -138,6 +139,7 @@ function proseNumber(signed: string, unit: string): number | null {
 export function proseAmounts(step: string): Set<string> {
 	const prose = stepText(step)
 		.replace(/\s+/g, ' ')
+		.replace(MINUS, '-')
 		.replace(BETWEEN, '$1–')
 		.replace(SIDE, (_, side, unit) => `${side} ${/^m/i.test(unit) ? 'mm' : 'cm'}, `);
 	const amounts = new Set<string>();

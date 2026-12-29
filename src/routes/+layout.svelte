@@ -8,6 +8,7 @@
 	import { timers } from '#lib/features/recipe/cook-timers.svelte.ts';
 	import { readLayout, RecipeLayout } from '#lib/features/recipe/options.ts';
 	import TimerBar from '#lib/features/recipe/timer-bar.svelte';
+	import SiteUpdate from '#lib/features/update/site-update.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -45,6 +46,7 @@
 	onclick={() => timers.allowSound()}
 />
 
+<SiteUpdate busy={cooking || timers.list.length > 0} />
 {@render children()}
 {#if !cooking}
 	<div class="sticky bottom-0 px-3 pb-3 print:hidden"><TimerBar /></div>

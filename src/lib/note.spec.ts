@@ -7,6 +7,7 @@ const note = {
 	rating: 4,
 	text: ' Less sugar ',
 	servings: 8,
+	version: 2,
 	cookedAt: '2026-12-29'
 };
 
@@ -19,6 +20,7 @@ it('reads a note', () => {
 	});
 	expect(parseNote(id, { ...note, rating: null }).rating).toBeNull();
 	expect(parseNote(id, { ...note, text: null }).text).toBeNull();
+	expect(parseNote(id, { ...note, version: undefined }).version).toBeNull();
 });
 
 it.each([
@@ -28,6 +30,7 @@ it.each([
 	['text', id, { ...note, text: 'a'.repeat(2001) }],
 	['a rating or a text', id, { ...note, rating: null, text: null }],
 	['servings', id, { ...note, servings: 0 }],
+	['version', id, { ...note, version: 0 }],
 	['cookedAt', id, { ...note, cookedAt: 'yesterday' }],
 	['unknown field', id, { ...note, stars: 1 }]
 ])('refuses a wrong %s', (message, noteId, value) => {

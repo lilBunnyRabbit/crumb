@@ -13,6 +13,7 @@ const note = (id: string, text = id): CookingNote => ({
 	rating: null,
 	text,
 	servings: 8,
+	version: 1,
 	cookedAt: '2026-12-29T00:00:00.000Z'
 });
 

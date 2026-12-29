@@ -19,6 +19,8 @@
 		factor: number;
 		system: UnitSystem;
 		progress: CookProgress;
+		/** Set for an older version, so it is not mistaken for the newest while cooking. */
+		versionLabel: string | undefined;
 		closeHref: string;
 		photosOf: (section: Section) => GalleryPhoto[];
 		noteFor: (section: Section, stepIndex: number) => string | undefined;
@@ -32,6 +34,7 @@
 		factor,
 		system,
 		progress,
+		versionLabel,
 		closeHref,
 		photosOf,
 		noteFor,
@@ -97,7 +100,9 @@
 		<div class="mx-auto flex max-w-4xl items-center gap-4">
 			<p class="min-w-0 flex-1 leading-snug sm:flex sm:gap-2">
 				<strong class="block shrink-0 text-ink">{t.stepOf(index + 1, steps.length)}</strong>
-				<span class="block truncate">{current?.section.name}</span>
+				<span class="block truncate">
+					{[versionLabel, current?.section.name].filter(Boolean).join(', ')}
+				</span>
 			</p>
 			<ThemeToggle />
 			<a

@@ -12,7 +12,8 @@ export const MAX_LENGTH = {
 	sectionName: 200,
 	ingredientName: 200,
 	ingredientNote: 300,
-	step: 2000
+	step: 2000,
+	versionChange: 200
 } as const;
 
 export function fail(path: string, expected: string): never {

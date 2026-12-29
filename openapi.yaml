@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Crumb recipes
-  version: 1.5.0
+  version: 1.6.0
   description: |
     Creating or editing a recipe publishes it immediately at the returned URL.
 
@@ -117,6 +117,7 @@ paths:
                 id: 5c4b7a0e-1c53-4a53-9a39-0f3c6a1c2b11
                 url: https://crumb.lilbunnyrabbit.workers.dev/recipes/pistachio-cake
                 revision: 1
+                version: 1
                 updatedAt: '2026-12-28T12:00:00.000Z'
                 recipe:
                   title: Pistachio cake
@@ -220,6 +221,11 @@ paths:
 
         `translations.sl` changes only the fields you send, and its `sections` and `ingredients` only the items you name.
         `sl: null` removes the translation.
+
+        Send `newVersion` whenever the dish itself changes: ingredients, amounts, times or method. It says in a few words
+        what is different, and the recipe before the edit stays readable as an older version. Leave it out for a typo, a
+        translation, a photo or other wording: those belong to the current version. When one change takes several edits,
+        send it only with the first.
         On `409`, get the recipe again and reapply the edit.
       security:
         - writeToken: []
@@ -235,6 +241,7 @@ paths:
             schema: { $ref: '#/components/schemas/RecipePatch' }
             example:
               revision: 1
+              newVersion: { en: Cream heated until it steams, sl: 'Smetana, segreta do pare' }
               sectionUpdates:
                 - id: 0d1f3b52-7f0e-4c8e-8a5e-6c1a8d9f7e01
                   steps:
@@ -252,6 +259,86 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/StoredRecipe' }
               example: *stored
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/recipes/{id}/versions:
+    get:
+      operationId: list_recipe_versions
+      summary: List the versions of a recipe, newest first
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: At least one version, the newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [versions]
+                properties:
+                  versions:
+                    type: array
+                    items: { $ref: '#/components/schemas/RecipeVersion' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/recipes/{id}/versions/{version}:
+    get:
+      operationId: get_recipe_version
+      summary: Get the full recipe as it was in one version
+      description: |
+        For reading and comparing. To edit, get the recipe itself: the `revision` of an older version is refused.
+      security: []
+      parameters: &versionParameters
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: version
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: The recipe in that version, with the link to that version as `url`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoredRecipe' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/recipes/{id}/versions/{version}/restore:
+    post:
+      operationId: restore_recipe_version
+      summary: Make an older version the newest again
+      description: |
+        Starts a new version with the whole recipe of the older one, translations and photos included. Nothing is erased:
+        the version it replaces stays in the list. Get the recipe first and send its current `revision`.
+      security:
+        - writeToken: []
+      parameters: *versionParameters
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [revision]
+              properties:
+                revision:
+                  type: integer
+                  minimum: 1
+                  description: The current revision of the recipe, not the one of the older version.
+      responses:
+        '200':
+          description: The recipe, now with the content of the older version
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoredRecipe' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
@@ -426,15 +513,40 @@ components:
               code: invalid_recipe
               message: 'recipe.servings: expected a positive whole number'
   schemas:
+    VersionChange:
+      type: object
+      additionalProperties: false
+      required: [en]
+      description: What is different from the version before, in a few words, such as "Less sugar, thicker ganache".
+      properties:
+        en: { type: string, minLength: 1, maxLength: 200 }
+        sl:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 200
+          description: The same in Slovenian. Always send it when the recipe has a Slovenian translation.
+    RecipeVersion:
+      type: object
+      required: [version, change, since, url]
+      properties:
+        version: { type: integer, minimum: 1 }
+        change:
+          description: Null for the first version.
+          oneOf:
+            - { $ref: '#/components/schemas/VersionChange' }
+            - { type: 'null' }
+        since: { type: string, format: date-time }
+        url: { type: string, format: uri }
     CookingNote:
       type: object
-      required: [id, recipeId, rating, text, servings, cookedAt]
+      required: [id, recipeId, rating, text, servings, version, cookedAt]
       properties:
         id: { type: string, format: uuid }
         recipeId: { type: string }
         rating: { type: [integer, 'null'], minimum: 1, maximum: 5, description: 'Stars, 5 is best' }
         text: { type: [string, 'null'], maxLength: 2000 }
         servings: { type: integer, description: How many servings were made }
+        version: { type: integer, description: The version of the recipe that was cooked }
         cookedAt: { type: string, format: date-time }
     IngredientInput:
       type: object
@@ -744,6 +856,11 @@ components:
       required: [revision]
       properties:
         revision: { type: integer, minimum: 1, description: The revision you fetched. }
+        newVersion:
+          description: Starts a new version. Leave it out or send null for an edit that does not change the dish.
+          oneOf:
+            - { $ref: '#/components/schemas/VersionChange' }
+            - { type: 'null' }
         title: { type: string, minLength: 1, maxLength: 200 }
         description:
           type: [string, 'null']
@@ -861,11 +978,13 @@ components:
               url: { type: string, format: uri }
     StoredRecipe:
       type: object
-      required: [id, url, revision, updatedAt, recipe]
+      required: [id, url, revision, version, updatedAt, recipe]
       properties:
         id: { type: string }
         url: { type: string, format: uri }
-        revision: { type: integer, minimum: 1 }
+        revision: { type: integer, minimum: 1, description: Goes up with every edit. }
+        version:
+          { type: integer, minimum: 1, description: Goes up with every `newVersion` and restore. }
         updatedAt: { type: string, format: date-time }
         recipe: { $ref: '#/components/schemas/Recipe' }
         missingTranslations:

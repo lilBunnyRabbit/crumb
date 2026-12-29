@@ -13,6 +13,7 @@
 	import NoteForm from '#lib/features/notes/note-form.svelte';
 	import RecipeNotes from '#lib/features/notes/recipe-notes.svelte';
 	import type { CookingNote } from '#lib/note.ts';
+	import type { RecipeVersion } from '#lib/version.ts';
 	import CookMode from './cook-mode.svelte';
 	import { CookProgress } from './cook-progress.svelte.ts';
 	import { timers, type NewCookTimer } from './cook-timers.svelte.ts';
@@ -23,26 +24,38 @@
 	import RecipePhoto from './recipe-photo.svelte';
 	import ShoppingList from './shopping-list.svelte';
 	import RecipeSection from './recipe-section.svelte';
+	import VersionList from './version-list.svelte';
 
 	interface Props {
 		id: string;
 		recipe: Recipe;
 		/** The same recipe in English, whatever language it is shown in. */
 		english: Recipe;
+		version: number;
+		/** Newest first. */
+		versions: RecipeVersion[];
 		images: RecipeImages;
 		/** Set when the cover is an uploaded image, not an outside link. */
 		cover: RecipeImage | undefined;
 		slug: string;
+		/** The address after /recipes/, which is only the slug for the newest version. */
+		path: string;
 		layout: RecipeLayout;
 	}
 
-	let { id, recipe, english, images, cover, slug, layout }: Props = $props();
+	let { id, recipe, english, version, versions, images, cover, slug, path, layout }: Props =
+		$props();
 
 	const t = $derived(messages[page.data.lang]);
 	const languages = $derived(['en', ...Object.keys(english.translations ?? {})] as Language[]);
-	const closeHref = $derived(`/recipes/${slug}${linkQuery()}`);
+	const closeHref = $derived(`/recipes/${path}${linkQuery()}`);
+	const older = $derived(
+		version === versions[0].version
+			? undefined
+			: versions.find((other) => other.version === version)
+	);
 
-	const progress = untrack(() => new CookProgress(slug, recipe.servings));
+	const progress = untrack(() => new CookProgress(path, recipe.servings));
 	const system = $derived(progress.system);
 	const factor = $derived(progress.servings / recipe.servings);
 	const changed = $derived(factor !== 1 || system !== UnitSystem.WRITTEN);
@@ -73,6 +86,7 @@
 			rating: null,
 			text: null,
 			servings: progress.servings,
+			version,
 			cookedAt: new Date().toISOString()
 		};
 	}
@@ -88,6 +102,10 @@
 		return params.size ? `?${params}` : '';
 	}
 
+	function versionHref(other: number): string {
+		return `/recipes/${slug}${other === versions[0].version ? '' : `/versions/${other}`}${linkQuery()}`;
+	}
+
 	function photosOf(section: Section | null) {
 		return recipe.gallery.filter(({ sectionId }) => sectionId === (section?.id ?? null));
 	}
@@ -101,10 +119,10 @@
 		// The English step, so it is the same timer in every language.
 		const step = english.sections.find(({ id }) => id === section.id)?.steps[stepIndex];
 		return {
-			id: [slug, section.id, step, formatAmount(time)].join('|'),
+			id: [path, section.id, step, formatAmount(time)].join('|'),
 			name: section.name,
 			detail: `${t.amount(time)}, ${recipe.title}`,
-			href: `/recipes/${slug}${layout === RecipeLayout.COOK ? `?view=${layout}` : ''}`,
+			href: `/recipes/${path}${layout === RecipeLayout.COOK ? `?view=${layout}` : ''}`,
 			duration: timerMs(time) ?? 0
 		};
 	}
@@ -117,6 +135,7 @@
 		{factor}
 		{system}
 		{progress}
+		versionLabel={older && t.version(version)}
 		{closeHref}
 		{photosOf}
 		{noteFor}
@@ -163,6 +182,17 @@
 					<h2 class="mb-2 font-display text-xl leading-loose text-ink">{t.howWasIt}</h2>
 					<NoteForm note={finished} cancelLabel={t.skip} onclose={() => (finished = null)} />
 				</section>
+			{/if}
+			{#if older}
+				<p class="mb-6 rounded-sm bg-shade px-5 py-4 text-lg print:bg-transparent print:px-0">
+					{t.olderVersion(version, t.date(older.since))}
+					<a
+						href={versionHref(versions[0].version)}
+						class="font-bold text-ink underline underline-offset-4 print:hidden"
+					>
+						{t.openNewest}
+					</a>
+				</p>
 			{/if}
 			<header
 				class="flex flex-col gap-8 border-b-2 border-margin pb-6 md:flex-row md:items-center md:justify-between"
@@ -259,6 +289,9 @@
 			{#if needsShoppingList}
 				<ShoppingList list={shoppingList(recipe, english, factor)} {system} {progress} />
 			{/if}
+			{#if versions.length > 1}
+				<VersionList {versions} shown={version} hrefOf={versionHref} />
+			{/if}
 			{#if someStepsStayAsWritten && layout === RecipeLayout.CHART}
 				<p class="mt-6 max-w-prose rounded-sm bg-shade px-5 py-4 print:hidden">
 					{t.someAmountsStay(recipe.servings)}
@@ -302,7 +335,7 @@
 					</section>
 				{/if}
 				{#if cookingNotes.loggedIn}
-					<RecipeNotes recipeId={id} {newNote} />
+					<RecipeNotes recipeId={id} versionCount={versions.length} {newNote} />
 				{/if}
 				{#if endPhotos.length}
 					<section>

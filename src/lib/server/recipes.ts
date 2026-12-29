@@ -11,7 +11,8 @@ import {
 	type SavedRecipe
 } from '#lib/recipe.ts';
 import type { Language } from '#lib/language.ts';
-import { RecipeValidationError } from '#lib/validation.ts';
+import { fail, RecipeValidationError } from '#lib/validation.ts';
+import type { RecipeVersion, VersionChange } from '#lib/version.ts';
 import { getImages, imageLinks } from './images.ts';
 import { containsPattern } from './search.ts';
 
@@ -19,6 +20,7 @@ export interface StoredRecipe {
 	id: string;
 	slug: string;
 	revision: number;
+	version: number;
 	updatedAt: string;
 	recipe: Recipe;
 }
@@ -28,6 +30,7 @@ interface RecipeRow {
 	slug: string;
 	recipe_json: string;
 	revision: number;
+	version: number;
 	updated_at: string;
 	request_hash: string;
 }
@@ -40,6 +43,7 @@ function toStoredRecipe(row: RecipeRow): StoredRecipe {
 		id: row.id,
 		slug: row.slug,
 		revision: row.revision,
+		version: row.version,
 		updatedAt: row.updated_at,
 		recipe: readStoredRecipe(row.recipe_json)
 	};
@@ -93,8 +97,8 @@ export async function createRecipe(
 	// a retry (the key exists) or a taken slug (try again with a unique suffix).
 	for (const slug of [baseSlug, `${baseSlug}-${id.slice(0, 8)}`]) {
 		const row = await env.DB.prepare(
-			`INSERT INTO recipes (id, slug, title, recipe_json, updated_at, idempotency_key, request_hash)
-			VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING *`
+			`INSERT INTO recipes (id, slug, title, recipe_json, updated_at, version_since, idempotency_key, request_hash)
+			VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6, ?7) ON CONFLICT DO NOTHING RETURNING *`
 		)
 			.bind(
 				id,
@@ -117,10 +121,44 @@ export async function createRecipe(
 	throw new Error('Could not allocate a recipe slug');
 }
 
+/** Keeps the recipe as it was and saves the new one, or neither. `change` starts a new version. */
+async function saveRecipe(
+	{ id, revision }: StoredRecipe,
+	recipe: Recipe,
+	change: VersionChange | null
+): Promise<StoredRecipe> {
+	const [, updated] = await env.DB.batch<RecipeRow>([
+		env.DB.prepare(
+			`INSERT INTO recipe_revisions
+				(recipe_id, revision, recipe_json, updated_at, version, version_change, version_since)
+			SELECT id, revision, recipe_json, updated_at, version, version_change, version_since
+			FROM recipes WHERE id = ? AND revision = ?`
+		).bind(id, revision),
+		env.DB.prepare(
+			`UPDATE recipes SET title = ?1, recipe_json = ?2, updated_at = ?3, revision = revision + 1,
+				version = version + (?4 IS NOT NULL),
+				version_change = coalesce(?4, version_change),
+				version_since = CASE WHEN ?4 IS NULL THEN version_since ELSE ?3 END
+			WHERE id = ?5 AND revision = ?6 RETURNING *`
+		).bind(
+			recipe.title,
+			JSON.stringify(recipe),
+			new Date().toISOString(),
+			change && JSON.stringify(change),
+			id,
+			revision
+		)
+	]);
+	const [row] = updated.results;
+	if (!row) throw new RevisionConflictError();
+	return toStoredRecipe(row);
+}
+
 export async function updateRecipe(
 	id: string,
 	revision: number,
-	patch: unknown
+	patch: unknown,
+	change: VersionChange | null
 ): Promise<StoredRecipe | null> {
 	const current = await getRecipe(id);
 	if (!current) return null;
@@ -128,14 +166,54 @@ export async function updateRecipe(
 
 	const recipe = applyRecipePatch(current.recipe, patch, env.PUBLIC_BASE_URL);
 	await requireImages(recipe);
-	const row = await env.DB.prepare(
-		`UPDATE recipes SET title = ?, recipe_json = ?, updated_at = ?, revision = revision + 1
-		WHERE id = ? AND revision = ? RETURNING *`
+	return saveRecipe(current, recipe, change);
+}
+
+/** Newest first. */
+export async function listVersions(id: string): Promise<RecipeVersion[]> {
+	const { results } = await env.DB.prepare(
+		`SELECT version, version_change AS change, min(coalesce(version_since, updated_at)) AS since
+		FROM (
+			SELECT version, version_change, version_since, updated_at FROM recipes WHERE id = ?1
+			UNION ALL
+			SELECT version, version_change, version_since, updated_at
+			FROM recipe_revisions WHERE recipe_id = ?1
+		)
+		GROUP BY version ORDER BY version DESC`
 	)
-		.bind(recipe.title, JSON.stringify(recipe), new Date().toISOString(), id, revision)
+		.bind(id)
+		.all<Omit<RecipeVersion, 'change'> & { change: string | null }>();
+	return results.map((row) => ({ ...row, change: row.change && JSON.parse(row.change) }));
+}
+
+/** A version that was replaced, with the last fixes it got. Null for the newest one. */
+export async function getOlderVersion(id: string, version: number): Promise<StoredRecipe | null> {
+	const row = await env.DB.prepare(
+		`SELECT recipes.id, slug, old.recipe_json, old.revision, old.version, old.updated_at
+		FROM recipe_revisions AS old JOIN recipes ON recipes.id = old.recipe_id
+		WHERE recipes.id = ? AND old.version = ? AND old.version < recipes.version
+		ORDER BY old.revision DESC LIMIT 1`
+	)
+		.bind(id, version)
 		.first<RecipeRow>();
-	if (!row) throw new RevisionConflictError();
-	return toStoredRecipe(row);
+	return row && toStoredRecipe(row);
+}
+
+/** Starts a new version with the recipe of an older one, so nothing in between is lost. */
+export async function restoreVersion(
+	id: string,
+	revision: number,
+	version: number
+): Promise<StoredRecipe | null> {
+	const current = await getRecipe(id);
+	if (!current) return null;
+	if (current.revision !== revision) throw new RevisionConflictError();
+	const older = await getOlderVersion(id, version);
+	if (!older) fail('version', 'an older version of this recipe');
+	return saveRecipe(current, older.recipe, {
+		en: `Back to version ${version}`,
+		sl: `Nazaj na različico ${version}`
+	});
 }
 
 /** The recipes on the home page, with what tells whether a saved copy is still the latest one. */

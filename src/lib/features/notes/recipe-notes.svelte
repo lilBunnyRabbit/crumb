@@ -8,10 +8,12 @@
 
 	interface Props {
 		recipeId: string;
+		/** How many the recipe has. With one there is no need to tell which. */
+		versionCount: number;
 		newNote: () => CookingNote;
 	}
 
-	let { recipeId, newNote }: Props = $props();
+	let { recipeId, versionCount, newNote }: Props = $props();
 	const t = $derived(messages[page.data.lang]);
 	const notes = $derived(cookingNotes.of(recipeId));
 	const date = $derived(new Intl.DateTimeFormat(page.data.lang, { dateStyle: 'long' }));
@@ -60,7 +62,9 @@
 							<p>
 								{date.format(new Date(note.cookedAt))}, {t.servings(
 									note.servings
-								)}{#if cookingNotes.isUnsent(note.id)}.
+								)}{#if versionCount > 1 && note.version}, {t.inVersion(
+										note.version
+									)}{/if}{#if cookingNotes.isUnsent(note.id)}.
 									{t.notSentYet}{/if}
 							</p>
 							<button type="button" class={textButton} onclick={() => (editing = note)}>

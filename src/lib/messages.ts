@@ -15,6 +15,10 @@ function englishAmount(amount: Amount): string {
 	return formatAmount({ ...amount, unit: forms[last > 1 ? 1 : 0] });
 }
 
+// One time zone, so the server and the browser write the same day.
+const DATE_FORMAT = { dateStyle: 'long', timeZone: 'Europe/Ljubljana' } as const;
+const englishDate = new Intl.DateTimeFormat('en', DATE_FORMAT);
+
 const en = {
 	languageName: 'English',
 
@@ -111,6 +115,17 @@ const en = {
 	notSentYet: 'Only on this device so far',
 	noteNotSaved: 'This device could not save the note. Copy the text and try again.',
 
+	versions: (count: number) => `Versions (${count})`,
+	version: (version: number) => `Version ${version}`,
+	/** At the end of a list, after a comma. */
+	inVersion: (version: number) => `version ${version}`,
+	firstVersion: 'The first version',
+	newestVersion: 'the newest',
+	olderVersion: (version: number, since: string) =>
+		`This is an older version: version ${version}, from ${since}.`,
+	openNewest: 'Open the newest',
+	date: (date: string): string => englishDate.format(new Date(date)),
+
 	logIn: 'Log in',
 	logOut: 'Log out',
 	loggedIn: 'You are logged in',
@@ -127,6 +142,7 @@ const en = {
 
 export type Messages = typeof en;
 
+const slovenianDate = new Intl.DateTimeFormat('sl', DATE_FORMAT);
 const slovenianPlural = new Intl.PluralRules('sl');
 
 /** 1 porcija, 2 porciji, 3 porcije, 5 porcij. */
@@ -292,6 +308,15 @@ const sl: Messages = {
 	deleteNoteQuestion: 'Izbrišem ta zapisek?',
 	notSentYet: 'Zaenkrat samo na tej napravi',
 	noteNotSaved: 'Zapiska ni bilo mogoče shraniti na to napravo. Kopiraj besedilo in poskusi znova.',
+
+	versions: (count) => `Različice (${count})`,
+	version: (version) => `Različica ${version}`,
+	inVersion: (version) => `različica ${version}`,
+	firstVersion: 'Prva različica',
+	newestVersion: 'najnovejša',
+	olderVersion: (version, since) => `To je starejša različica: različica ${version}, ${since}.`,
+	openNewest: 'Odpri najnovejšo',
+	date: (date) => slovenianDate.format(new Date(date)),
 
 	logIn: 'Prijava',
 	logOut: 'Odjava',

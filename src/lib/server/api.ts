@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
 import { missingTranslations } from '#lib/translations.ts';
-import { RecipeValidationError } from '#lib/validation.ts';
+import { fail, RecipeValidationError } from '#lib/validation.ts';
 import { getImages } from './images.ts';
 import { IdempotencyConflictError, RevisionConflictError, type StoredRecipe } from './recipes.ts';
 import { isSame } from './session.ts';
@@ -14,6 +14,10 @@ export function recipeUrl(slug: string): string {
 	return `${env.PUBLIC_BASE_URL}/recipes/${slug}`;
 }
 
+export function versionUrl(slug: string, version: number): string {
+	return `${recipeUrl(slug)}/versions/${version}`;
+}
+
 export async function recipeResource({ slug, recipe, ...stored }: StoredRecipe) {
 	const images = await getImages(recipe.gallery.map(({ imageId }) => imageId));
 	const gallery = recipe.gallery.map((photo) => ({ ...photo, ...images[photo.imageId] }));
@@ -23,6 +27,16 @@ export async function recipeResource({ slug, recipe, ...stored }: StoredRecipe) 
 		missingTranslations: recipe.translations && missingTranslations(recipe),
 		url: recipeUrl(slug)
 	};
+}
+
+export async function recipeResponse(stored: StoredRecipe | null): Promise<Response> {
+	if (!stored) return apiError(404, 'not_found', 'No recipe has this ID.');
+	return json(await recipeResource(stored), { headers: { 'cache-control': 'no-store' } });
+}
+
+export function readRevision(value: unknown): number {
+	if (typeof value !== 'number') fail('revision', 'a number');
+	return value;
 }
 
 export function bearerToken(request: Request): string | undefined {

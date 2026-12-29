@@ -11,6 +11,8 @@ export interface CookingNote {
 	rating: number | null;
 	text: string | null;
 	servings: number;
+	/** Of the recipe. Null when the note does not tell, and then the site takes the newest. */
+	version: number | null;
 	cookedAt: string;
 }
 
@@ -22,7 +24,15 @@ function whole(value: unknown, path: string, max: number): number {
 }
 
 export function parseNote(id: string, value: unknown): CookingNote {
-	const input = object(value, 'note', ['id', 'recipeId', 'rating', 'text', 'servings', 'cookedAt']);
+	const input = object(value, 'note', [
+		'id',
+		'recipeId',
+		'rating',
+		'text',
+		'servings',
+		'version',
+		'cookedAt'
+	]);
 	const { recipeId, cookedAt } = input;
 	if (!/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(id)) fail('id', 'a UUID');
 	if (typeof recipeId !== 'string') fail('recipeId', 'the ID of a recipe');
@@ -38,6 +48,7 @@ export function parseNote(id: string, value: unknown): CookingNote {
 		rating,
 		text,
 		servings: whole(input.servings, 'servings', 1000),
+		version: input.version == null ? null : whole(input.version, 'version', 100_000),
 		cookedAt: new Date(cookedAt).toISOString()
 	};
 }

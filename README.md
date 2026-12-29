@@ -44,6 +44,12 @@ English is the main text. A recipe can carry a Slovenian translation in `transla
 
 Button and label texts, plural forms and unit names are in `src/lib/messages.ts`. To add a language, add it to `src/lib/language.ts`; the type checker then asks for its texts. Add it to `openapi.yaml` too.
 
+## Versions
+
+Every edit keeps the recipe as it was in `recipe_revisions`. An edit with `newVersion` also starts a new version, with a few words on what changed. Edits without it, such as a typo, belong to the current version, and an older version shows the last of them.
+
+Older versions are at `/recipes/<slug>/versions/<n>`, public but not saved for offline and not in the search. Restoring one adds a new version with its content. A cooking note remembers which version was cooked.
+
 ## Shopping list
 
 A recipe with several sections gets one list with the same ingredient added up, matched by its English name. So "butter" and "unsalted butter" stay two lines. Tap water is left out. A note shows only when every use of the ingredient has one.
@@ -74,6 +80,8 @@ A new version saves everything again under its own name, then removes the old co
 ## Roll back
 
 Deploy the previous commit. Leave the `images` table and the `crumb-images` bucket alone: older versions ignore them, and the photo links work again once the newer version is back. Until then those links answer 404.
+
+Versions before recipe versions (API 1.5.0 and older) still edit recipes, but do not keep the one before the edit. Notes written in this version are refused with `422 unknown field "version"` and wait on the device until this version is back.
 
 Versions before translations (API 1.3.0 and older) show every recipe in English and refuse to edit translated ones with `422 unknown field "translations"`. Nothing is lost.
 

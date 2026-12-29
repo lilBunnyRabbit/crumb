@@ -5,7 +5,6 @@
 	import type { ShoppingItem } from '#lib/shopping.ts';
 	import CheckList from './check-list.svelte';
 	import type { CookProgress } from './cook-progress.svelte.ts';
-	import Expandable from './expandable.svelte';
 
 	interface Props {
 		list: ShoppingItem[];
@@ -23,6 +22,4 @@
 	);
 </script>
 
-<Expandable label={t.shoppingList} class="mt-6 max-w-prose print:not-open:hidden">
-	<div class="mt-2"><CheckList {items} {progress} /></div>
-</Expandable>
+<CheckList {items} {progress} />

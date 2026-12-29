@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { formatAmount, UnitSystem, type Amount } from '#lib/amounts.ts';
 	import { messages } from '#lib/messages.ts';
@@ -18,13 +18,15 @@
 	import { CookProgress } from './cook-progress.svelte.ts';
 	import { timers, type NewCookTimer } from './cook-timers.svelte.ts';
 	import { RecipeLayout } from './options.ts';
+	import Expandable from './expandable.svelte';
 	import PhotoRow from './photo-row.svelte';
+	import PrintButton from './print-button.svelte';
 	import RecipeChart from './recipe-chart.svelte';
 	import RecipeControls from './recipe-controls.svelte';
 	import RecipePhoto from './recipe-photo.svelte';
 	import ShoppingList from './shopping-list.svelte';
 	import RecipeSection from './recipe-section.svelte';
-	import VersionList from './version-list.svelte';
+	import VersionPicker from './version-picker.svelte';
 
 	interface Props {
 		id: string;
@@ -79,6 +81,14 @@
 	/** Set after cooking, until the owner answers or skips. */
 	let finished = $state.raw<CookingNote | null>(null);
 
+	let printsList = $state(false);
+
+	async function printRecipe(withList: boolean) {
+		printsList = withList;
+		await tick();
+		print();
+	}
+
 	function newNote(): CookingNote {
 		return {
 			id: crypto.randomUUID(),
@@ -127,6 +137,10 @@
 		};
 	}
 </script>
+
+{#snippet shopping()}
+	<ShoppingList list={shoppingList(recipe, english, factor)} {system} {progress} />
+{/snippet}
 
 {#if layout === RecipeLayout.COOK}
 	<CookMode
@@ -183,15 +197,12 @@
 					<NoteForm note={finished} cancelLabel={t.skip} onclose={() => (finished = null)} />
 				</section>
 			{/if}
+			{#if versions.length > 1}
+				<VersionPicker {versions} shown={version} hrefOf={versionHref} />
+			{/if}
 			{#if older}
-				<p class="mb-6 rounded-sm bg-shade px-5 py-4 text-lg print:bg-transparent print:px-0">
-					{t.olderVersion(version, t.date(older.since))}
-					<a
-						href={versionHref(versions[0].version)}
-						class="font-bold text-ink underline underline-offset-4 print:hidden"
-					>
-						{t.openNewest}
-					</a>
+				<p class="hidden text-base print:block">
+					{t.olderVersion(version)}, {t.date(older.since)}
 				</p>
 			{/if}
 			<header
@@ -245,26 +256,7 @@
 							<span class="hidden sm:inline">{t.startOver}</span>
 						</button>
 					{/if}
-					<button
-						type="button"
-						class="grid h-11 w-11 place-items-center rounded-md border border-ink text-ink hover:bg-shade sm:w-auto sm:px-5"
-						aria-label={t.print}
-						onclick={() => print()}
-					>
-						<svg
-							viewBox="0 0 24 24"
-							class="size-5 sm:hidden"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="M7 9V3h10v6M7 18H4v-9h16v9h-3M7 14h10v7H7z" />
-						</svg>
-						<span class="hidden sm:inline">{t.print}</span>
-					</button>
+					<PrintButton hasList={needsShoppingList} onprint={printRecipe} />
 				</div>
 			</div>
 
@@ -287,10 +279,9 @@
 				{/if}
 			</dl>
 			{#if needsShoppingList}
-				<ShoppingList list={shoppingList(recipe, english, factor)} {system} {progress} />
-			{/if}
-			{#if versions.length > 1}
-				<VersionList {versions} shown={version} hrefOf={versionHref} />
+				<Expandable label={t.shoppingList} class="mt-6 max-w-prose print:hidden">
+					<div class="mt-2">{@render shopping()}</div>
+				</Expandable>
 			{/if}
 			{#if someStepsStayAsWritten && layout === RecipeLayout.CHART}
 				<p class="mt-6 max-w-prose rounded-sm bg-shade px-5 py-4 print:hidden">
@@ -361,6 +352,13 @@
 								</li>
 							{/each}
 						</ul>
+					</section>
+				{/if}
+				{#if printsList && needsShoppingList}
+					<section class="hidden break-before-page print:block">
+						<h2 class="font-display text-xl leading-loose text-ink">{t.shoppingList}</h2>
+						<p class="mt-2 mb-4">{recipe.title}, {t.servings(progress.servings)}</p>
+						{@render shopping()}
 					</section>
 				{/if}
 			</div>

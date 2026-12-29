@@ -52,7 +52,7 @@ Older versions are at `/recipes/<slug>/versions/<n>`, public but not saved for o
 
 ## Shopping list
 
-A recipe with several sections gets one list with the same ingredient added up, matched by its English name. So "butter" and "unsalted butter" stay two lines. Tap water is left out. A note shows only when every use of the ingredient has one.
+A recipe with several sections gets one list with the same ingredient added up, matched by its English name. So "butter" and "unsalted butter" stay two lines. Tap water is left out. A note shows only when every use of the ingredient has one. The print button can add the list on a page of its own at the end.
 
 ## Cooking notes
 
@@ -68,7 +68,7 @@ The site installs as an app: in Chrome from the address bar, on an iPhone with S
 
 A page always comes from the network first. The saved copy shows when there is no connection or no answer within three seconds. After each online visit the worker compares recipe revisions from `/offline/recipes.json`, a route for the worker and not part of the public API, and saves again what changed. `/api/` is never saved.
 
-A new version saves everything again under its own name, then removes the old copies. Open pages are not reloaded.
+A new version saves everything again under its own name, then removes the old copies. An open page notices the new version when it comes back to the front, and once an hour. It then reloads by itself, or with the next page when someone is cooking, running a timer or writing.
 
 ## Deploy
 

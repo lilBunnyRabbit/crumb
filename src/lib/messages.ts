@@ -51,6 +51,8 @@ const en = {
 	cook: 'Cook',
 	startOver: 'Start over',
 	print: 'Print or save PDF',
+	printRecipe: 'Recipe',
+	printWithList: 'Recipe and shopping list',
 	makes: 'Makes',
 	takes: 'Takes',
 	equipment: 'You’ll need',
@@ -115,14 +117,12 @@ const en = {
 	notSentYet: 'Only on this device so far',
 	noteNotSaved: 'This device could not save the note. Copy the text and try again.',
 
-	versions: (count: number) => `Versions (${count})`,
 	version: (version: number) => `Version ${version}`,
 	/** At the end of a list, after a comma. */
 	inVersion: (version: number) => `version ${version}`,
 	firstVersion: 'The first version',
-	newestVersion: 'the newest',
-	olderVersion: (version: number, since: string) =>
-		`This is an older version: version ${version}, from ${since}.`,
+	newestVersion: 'Newest',
+	olderVersion: (version: number) => `Older version (${version})`,
 	openNewest: 'Open the newest',
 	date: (date: string): string => englishDate.format(new Date(date)),
 
@@ -246,6 +246,8 @@ const sl: Messages = {
 	cook: 'Kuhanje',
 	startOver: 'Začni znova',
 	print: 'Natisni ali shrani PDF',
+	printRecipe: 'Recept',
+	printWithList: 'Recept in nakupovalni seznam',
 	makes: 'Količina:',
 	takes: 'Čas:',
 	equipment: 'Pripomočki:',
@@ -309,12 +311,11 @@ const sl: Messages = {
 	notSentYet: 'Zaenkrat samo na tej napravi',
 	noteNotSaved: 'Zapiska ni bilo mogoče shraniti na to napravo. Kopiraj besedilo in poskusi znova.',
 
-	versions: (count) => `Različice (${count})`,
 	version: (version) => `Različica ${version}`,
 	inVersion: (version) => `različica ${version}`,
 	firstVersion: 'Prva različica',
-	newestVersion: 'najnovejša',
-	olderVersion: (version, since) => `To je starejša različica: različica ${version}, ${since}.`,
+	newestVersion: 'Najnovejša',
+	olderVersion: (version) => `Starejša različica (${version})`,
 	openNewest: 'Odpri najnovejšo',
 	date: (date) => slovenianDate.format(new Date(date)),
 

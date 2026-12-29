@@ -40,7 +40,8 @@
 	{#if loggedIn}
 		<button type="button" class={button} disabled={busy} onclick={logOut}>{t.logOut}</button>
 	{:else}
-		<form onsubmit={logIn} class="order-first flex w-full flex-wrap gap-3">
+		<!-- Post, so a password sent before the page is ready never ends up in the address. -->
+		<form method="post" onsubmit={logIn} class="order-first flex w-full flex-wrap gap-3">
 			<input type="text" name="username" value="crumb" autocomplete="username" hidden />
 			<input
 				type="password"
